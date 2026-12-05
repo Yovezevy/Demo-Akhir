@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+  <script>
+    // Terapkan tema tersimpan sebelum halaman digambar agar tidak berkedip
+    try {
+      const saved = localStorage.getItem("color-scheme");
+      if (saved === "light" || saved === "dark") {
+        document.querySelector('meta[name="color-scheme"]').content = saved;
+      }
+    } catch {}
+  </script>
+  <title>Home | SuroboyoRoute — Rute Tercepat Surabaya</title>
+
+  <!-- Font Google: Fraunces (Judul), Outfit (Teks UI), JetBrains Mono (Angka/Metrik) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=JetBrains+Mono:wght@500;600;700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Library Peta Leaflet untuk Peta Asli Surabaya -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Kumpulan Ikon SVG Tipis (menggunakan <use href="#icon-..."> agar kode ringkas) -->
+  <svg xmlns="http://www.w3.org/2000/svg" class="svg-sprite" aria-hidden="true">
+    <defs>
+      <symbol id="icon-route" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="6" cy="19" r="3" />
+        <path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15" />
+        <circle cx="18" cy="5" r="3" />
+      </symbol>
+      <symbol id="icon-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="4" y1="6" x2="20" y2="6" /><line x1="4" y1="12" x2="20" y2="12" /><line x1="4" y1="18" x2="20" y2="18" />
+      </symbol>
+      <symbol id="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+      </symbol>
+      <symbol id="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="4" />
+        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+      </symbol>
+      <symbol id="icon-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" />
+      </symbol>
+      <symbol id="icon-arrow-up-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="m21 16-4 4-4-4M17 20V4M3 8l4-4 4 4M7 4v16" />
+      </symbol>
+      <symbol id="icon-car" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2" />
+        <circle cx="7" cy="17" r="2" /><path d="M9 17h6" /><circle cx="17" cy="17" r="2" />
+      </symbol>
+      <symbol id="icon-bike" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="18.5" cy="17.5" r="3.5" /><circle cx="5.5" cy="17.5" r="3.5" /><circle cx="15" cy="5" r="1" />
+        <path d="M12 17.5V14l-3-3 4-3 2 3h2" />
+      </symbol>
+      <symbol id="icon-bus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M8 6v6M15 6v6M2 12h19.6M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3" />
+        <circle cx="7" cy="18" r="2" /><path d="M9 18h5" /><circle cx="16" cy="18" r="2" />
+      </symbol>
+      <symbol id="icon-star" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+      </symbol>
+      <symbol id="icon-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+        <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+      </symbol>
+      <symbol id="icon-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M20 6 9 17l-5-5" />
+      </symbol>
+      <symbol id="icon-printer" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+        <path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6" /><rect x="6" y="14" width="12" height="8" rx="1" />
+      </symbol>
+      <symbol id="icon-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="6 3 20 12 6 21 6 3" />
+      </symbol>
+      <symbol id="icon-pause" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="14" y="4" width="4" height="16" rx="1" /><rect x="6" y="4" width="4" height="16" rx="1" />
+      </symbol>
+      <symbol id="icon-skip-forward" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="5 4 15 12 5 20 5 4" /><line x1="19" x2="19" y1="5" y2="19" />
+      </symbol>
+      <symbol id="icon-rotate-ccw" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" />
+      </symbol>
+      <symbol id="icon-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+        <polyline points="7 10 12 15 17 10" /><line x1="12" x2="12" y1="15" y2="3" />
+      </symbol>
+      <symbol id="icon-upload" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+        <polyline points="17 8 12 3 7 8" /><line x1="12" x2="12" y1="3" y2="15" />
+      </symbol>
+      <symbol id="icon-map-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" />
+        <circle cx="12" cy="10" r="3" />
+      </symbol>
+      <symbol id="icon-ban" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10" /><path d="m4.9 4.9 14.2 14.2" />
+      </symbol>
+      <symbol id="icon-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M5 12h14M12 5v14" />
+      </symbol>
+      <symbol id="icon-minus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M5 12h14" />
+      </symbol>
+      <symbol id="icon-arrow-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M5 12h14M12 5l7 7-7 7" />
+      </symbol>
+      <symbol id="icon-zap" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z" />
+      </symbol>
+      <symbol id="icon-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M18 6 6 18M6 6l12 12" />
+      </symbol>
+      <symbol id="icon-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10" /><path d="M12 16v-4M12 8h.01" />
+      </symbol>
+    </defs>
+  </svg>
+
+  <a href="#main-content" class="skip-link visually-hidden">Langsung ke konten utama</a>
+
+  <div class="app-shell">
+    <!-- ==================== HEADER / MENU NAVIGASI ==================== -->
+    <header class="site-header" id="siteHeader">
+      <div class="header-inner">
+        <a class="site-logo" href="#home" data-nav="home">
+          <span class="brand-icon" aria-hidden="true">
+            <svg class="ui-icon" width="20" height="20"><use href="#icon-route"></use></svg>
+          </span>
+          <span class="brand-text">
+            <strong>SuroboyoRoute</strong>
+            <small>Navigasi Surabaya</small>
+          </span>
+        </a>
+
+        <nav class="site-nav" aria-label="Menu Utama">
+          <button class="menu-button" id="menuButton" type="button" aria-expanded="false" aria-controls="site-menu">
+            <svg class="ui-icon" width="18" height="18" aria-hidden="true"><use href="#icon-menu"></use></svg>
+            <span>Menu</span>
+          </button>
+
+          <ul id="site-menu" class="site-menu">
+            <li><a href="#home" data-view="home" aria-current="page">Home</a></li>
+            <li><a href="#rute" data-view="rute">Peta &amp; Cari Rute</a></li>
+            <li><a href="#direktori" data-view="direktori">Direktori Surabaya</a></li>
+            <li><a href="#algoritma" data-view="algoritma">Algoritma</a></li>
+          </ul>
+        </nav>
+
+        <div class="header-actions">
+          <button type="button" class="btn btn-icon" id="btnTheme" aria-label="Ganti ke mode gelap">
+            <svg class="ui-icon theme-icon-light" width="17" height="17" aria-hidden="true"><use href="#icon-moon"></use></svg>
+            <svg class="ui-icon theme-icon-dark" width="17" height="17" aria-hidden="true"><use href="#icon-sun"></use></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main id="main-content" class="main-container" tabindex="-1">
+      <!-- ==================== HALAMAN 1: HOME ==================== -->
+      <section id="view-home" class="app-view" aria-labelledby="homeHeroTitle">
+        <div class="home-layout">
+          <div class="hero-grid">
+            <!-- Judul Utama + Latar Graf Halus -->
+            <div class="hero-copy">
+              <div class="hero-graph-backdrop" aria-hidden="true">
+                <svg id="homeBackdropSvg" viewBox="0 0 640 360" preserveAspectRatio="xMidYMid slice"></svg>
+              </div>
+              <div class="hero-copy-inner">
+                <h1 id="homeHeroTitle">Rute Tercepat Surabaya</h1>
+                <p class="hero-desc">
+                  Hitung jalur paling efisien antar 16 lokasi di Surabaya berdasarkan jarak, kondisi lalu lintas, dan pilihan kendaraan.
+                </p>
+                <p class="hero-meta-line" id="homeMetaLine">
+                  16 titik lokasi &bull; 31 ruas arteri &amp; tol &bull; Peta Skematik &amp; Peta Asli Surabaya
+                </p>
+                <a href="#rute" class="hero-text-link" data-nav="rute">
+                  <span>Buka peta interaktif</span>
+                  <svg class="ui-icon" width="16" height="16" aria-hidden="true"><use href="#icon-arrow-right"></use></svg>
+                </a>
+              </div>
+            </div>
+
+            <!-- Form Pencarian Cepat -->
+            <div class="card quick-search-card">
+              <div class="card-header">
+                <h2>Pencarian Cepat</h2>
+              </div>
+              <form id="homeQuickForm" class="quick-form">
+                <div class="field">
+                  <label for="homeOrigin"><span class="dot dot-origin" aria-hidden="true"></span> Titik Asal</label>
+                  <select id="homeOrigin"></select>
+                </div>
+                <div class="field">
+                  <label for="homeDest"><span class="dot dot-dest" aria-hidden="true"></span> Titik Tujuan</label>
+                  <select id="homeDest"></select>
+                </div>
+                <div class="form-row">
+                  <div class="field">
+                    <label for="homeVehicle">Moda</label>
+                    <select id="homeVehicle">
+                      <option value="car">Mobil (Bisa Tol)</option>
+                      <option value="motorcycle">Motor (Non-Tol)</option>
+                      <option value="bus">Suroboyo Bus</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="homeMode">Prioritas</label>
+                    <select id="homeMode">
+                      <option value="normalTime">Waktu Normal</option>
+                      <option value="rushTime">Jam Sibuk</option>
+                      <option value="distance">Jarak (km)</option>
+                    </select>
+                  </div>
+                </div>
+                <button type="submit" class="btn btn-primary btn-full">
+                  <svg class="ui-icon" width="16" height="16" aria-hidden="true"><use href="#icon-search"></use></svg>
+                  <span>Hitung Rute</span>
+                </button>
+              </form>
+            </div>
+          </div>
+
+          <!-- Daftar Rute Populer Surabaya -->
+          <section class="home-section" aria-labelledby="popularTitle">
+            <div class="section-head">
+              <h2 id="popularTitle">Rute Populer Surabaya</h2>
+              <a href="#rute" class="inline-text-link" data-nav="rute">
+                <span>Lihat di peta</span>
+                <svg class="ui-icon" width="15" height="15" aria-hidden="true"><use href="#icon-arrow-right"></use></svg>
+              </a>
+            </div>
+            <div class="popular-grid" id="homePopularGrid"></div>
+          </section>
+        </div>
+      </section>
+
+      <!-- ==================== HALAMAN 2: PETA & CARI RUTE ==================== -->
+      <section id="view-rute" class="app-view" aria-label="Pencarian Rute dan Peta Interaktif" hidden>
+        <div class="workspace">
+          <!-- Panel Kiri: Kontrol Pencarian & Tab Detail -->
+          <aside class="sidebar" aria-label="Kontrol Pencarian dan Pengelolaan Peta">
+            <section class="card planner-card" aria-labelledby="planner-heading">
+              <div class="card-header">
+                <h2 id="planner-heading">Cari Rute</h2>
+                <span class="hint-text" id="mapPickHint">Klik titik di peta</span>
+              </div>
+
+              <div class="route-inputs">
+                <div class="input-stack">
+                  <div class="field">
+                    <label for="selectOrigin"><span class="dot dot-origin" aria-hidden="true"></span> Titik Asal</label>
+                    <select id="selectOrigin"></select>
+                  </div>
+                  <div class="field">
+                    <label for="selectWaypoint"><span class="dot dot-waypoint" aria-hidden="true"></span> Titik Singgah (Opsional)</label>
+                    <select id="selectWaypoint"></select>
+                  </div>
+                  <div class="field">
+                    <label for="selectDest"><span class="dot dot-dest" aria-hidden="true"></span> Titik Tujuan</label>
+                    <select id="selectDest"></select>
+                  </div>
+                </div>
+
+                <button type="button" class="btn-swap" id="btnSwap" aria-label="Tukar Titik Asal dan Tujuan">
+                  <svg class="ui-icon" width="16" height="16" aria-hidden="true"><use href="#icon-arrow-up-down"></use></svg>
+                </button>
+              </div>
+
+              <div class="control-group">
+                <span class="control-label" id="labelVehicle">Moda Transportasi</span>
+                <div class="segmented-control" role="radiogroup" aria-labelledby="labelVehicle">
+                  <button type="button" class="seg-btn active" role="radio" aria-checked="true" data-vehicle="car">
+                    <svg class="ui-icon" width="14" height="14" aria-hidden="true"><use href="#icon-car"></use></svg>
+                    <span>Mobil</span>
+                  </button>
+                  <button type="button" class="seg-btn" role="radio" aria-checked="false" data-vehicle="motorcycle">
+                    <svg class="ui-icon" width="14" height="14" aria-hidden="true"><use href="#icon-bike"></use></svg>
+                    <span>Motor</span>
+                  </button>
+                  <button type="button" class="seg-btn" role="radio" aria-checked="false" data-vehicle="bus">
+                    <svg class="ui-icon" width="14" height="14" aria-hidden="true"><use href="#icon-bus"></use></svg>
+                    <span>Bus</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="control-group">
+                <span class="control-label" id="labelPriority">Prioritas Rute</span>
+                <div class="segmented-control" role="radiogroup" aria-labelledby="labelPriority">
+                  <button type="button" class="seg-btn active" role="radio" aria-checked="true" data-mode="normalTime">Waktu Normal</button>
+                  <button type="button" class="seg-btn" role="radio" aria-checked="false" data-mode="rushTime">Jam Sibuk</button>
+                  <button type="button" class="seg-btn" role="radio" aria-checked="false" data-mode="distance">Jarak (km)</button>
+                </div>
+              </div>
+
+              <div class="road-options-row">
+                <label for="checkAvoidToll" class="checkbox-row">
+                  <input type="checkbox" id="checkAvoidToll" class="brand-checkbox" />
+                  <span id="avoidTollLabelText">Hindari Jalan Tol</span>
+                </label>
+
+                <div class="blocked-status-pill" id="blockedStatusWrap" hidden>
+                  <span id="blockedCountText">0 ruas ditutup</span>
+                  <button type="button" class="btn-mini-link" id="btnClearBlocked">Buka Semua</button>
+                </div>
+              </div>
+
+              <div class="control-group">
+                <span class="control-label" id="labelAlgo">Algoritma Graf</span>
+                <div class="algo-pills" role="radiogroup" aria-labelledby="labelAlgo">
+                  <button type="button" class="pill-btn active" role="radio" aria-checked="true" data-algo="dijkstra">Dijkstra</button>
+                  <button type="button" class="pill-btn" role="radio" aria-checked="false" data-algo="astar">A* (GPS)</button>
+                  <button type="button" class="pill-btn" role="radio" aria-checked="false" data-algo="bellman">Bellman-Ford</button>
+                  <button type="button" class="pill-btn" role="radio" aria-checked="false" data-algo="compare">Bandingkan</button>
+                  <button type="button" class="pill-btn" role="radio" aria-checked="false" data-algo="kshortest">Top 3 Rute</button>
+                </div>
+              </div>
+
+              <div class="planner-action-row">
+                <button type="button" class="btn btn-primary" id="btnFindRoute">
+                  <svg class="ui-icon" width="16" height="16" aria-hidden="true"><use href="#icon-search"></use></svg>
+                  <span>Hitung Rute</span>
+                </button>
+                <button type="button" class="btn btn-secondary btn-fav" id="btnSaveFavorite" aria-pressed="false" title="Simpan ke Favorit">
+                  <svg class="ui-icon icon-star-svg" width="15" height="15" aria-hidden="true"><use href="#icon-star"></use></svg>
+                  <span class="fav-label">Favorit</span>
+                </button>
+              </div>
+
+              <div class="presets-bar">
+                <span class="presets-label">Rute Populer:</span>
+                <div class="presets-list">
+                  <button type="button" class="preset-chip" data-from="Tanjung Perak" data-to="Bandara Juanda">Perak → Juanda</button>
+                  <button type="button" class="preset-chip" data-from="Tunjungan" data-to="ITS Sukolilo">Tunjungan → ITS</button>
+                  <button type="button" class="preset-chip" data-from="CitraLand" data-to="Stasiun Gubeng">CitraLand → Gubeng</button>
+                  <button type="button" class="preset-chip" data-from="Suramadu" data-to="Bundaran Waru">Suramadu → Waru</button>
+                </div>
+              </div>
+            </section>
+
+            <!-- Kartu Tab: Hasil, Riwayat/Favorit, & Kelola Peta -->
+            <section class="card details-card" aria-label="Detail Rute, Riwayat, dan Kelola Peta">
+              <div class="tabs-header" role="tablist" aria-label="Panel detail rute">
+                <button type="button" class="tab-btn" id="tabBtnResult" data-tab="result" role="tab" aria-selected="true">Hasil</button>
+                <button type="button" class="tab-btn" id="tabBtnHistory" data-tab="history" role="tab" aria-selected="false">Riwayat &amp; Favorit</button>
+                <button type="button" class="tab-btn" id="tabBtnManage" data-tab="manage" role="tab" aria-selected="false">Kelola Peta</button>
+              </div>
+
+              <!-- Tab 1: Hasil & Simulasi -->
+              <div class="tab-panel" id="tabResult" role="tabpanel" aria-labelledby="tabBtnResult">
+                <div class="tab-panel-inner">
+                  <div class="result-actions-bar" id="resultActionsBar" hidden>
+                    <button type="button" class="btn btn-secondary copy-button" id="btnCopyRoute">
+                      <svg class="ui-icon icon-copy-idle" width="14" height="14" aria-hidden="true"><use href="#icon-copy"></use></svg>
+                      <svg class="ui-icon icon-copy-done" width="14" height="14" aria-hidden="true"><use href="#icon-check"></use></svg>
+                      <span id="copyBtnText">Salin Rute</span>
+                    </button>
+                    <button type="button" class="btn btn-secondary btn-sm" id="btnPrintRoute">
+                      <svg class="ui-icon" width="14" height="14" aria-hidden="true"><use href="#icon-printer"></use></svg>
+                      <span>Cetak / PDF</span>
+                    </button>
+                  </div>
+
+                  <div class="sim-panel" id="simPanel" hidden>
+                    <div class="sim-header">
+                      <strong>Simulasi Algoritma</strong>
+                      <span class="sim-counter" id="simCounter">Langkah 0 / 0</span>
+                    </div>
+                    <div class="sim-controls">
+                      <button type="button" class="btn btn-primary btn-sm" id="btnSimPlay">
+                        <svg class="ui-icon sim-play-icon" width="13" height="13" aria-hidden="true"><use href="#icon-play"></use></svg>
+                        <span class="sim-play-text">Putar</span>
+                      </button>
+                      <button type="button" class="btn btn-secondary btn-sm" id="btnSimNext">
+                        <svg class="ui-icon" width="13" height="13" aria-hidden="true"><use href="#icon-skip-forward"></use></svg>
+                        <span>Langkah</span>
+                      </button>
+                      <button type="button" class="btn btn-ghost btn-sm" id="btnSimReset">
+                        <svg class="ui-icon" width="13" height="13" aria-hidden="true"><use href="#icon-rotate-ccw"></use></svg>
+                        <span>Reset</span>
+                      </button>
+                      <select id="simSpeed" aria-label="Kecepatan simulasi" class="sim-speed-select">
+                        <option value="900">Lambat</option>
+                        <option value="500" selected>Normal</option>
+                        <option value="220">Cepat</option>
+                      </select>
+                    </div>
+                    <p class="sim-narration" id="simNarration" aria-live="polite">Tekan Putar atau Langkah untuk melihat urutan simpul yang diperiksa.</p>
+                  </div>
+
+                  <div id="resultContainer" class="result-container" aria-live="polite">
+                    <div class="empty-state">
+                      <p>Pilih titik asal dan tujuan untuk menghitung rute tercepat.</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Tab 2: Riwayat & Favorit -->
+              <div class="tab-panel" id="tabHistory" role="tabpanel" aria-labelledby="tabBtnHistory" hidden>
+                <div class="tab-panel-inner history-sections">
+                  <div class="history-head">
+                    <h3>Rute Favorit</h3>
+                  </div>
+                  <div id="favoritesList" class="history-list"></div>
+
+                  <hr class="divider" />
+
+                  <div class="history-head">
+                    <h3>Riwayat Pencarian</h3>
+                    <button type="button" class="btn btn-ghost btn-sm" id="btnClearHistory">Hapus Riwayat</button>
+                  </div>
+                  <div id="historyList" class="history-list"></div>
+                </div>
+              </div>
+
+              <!-- Tab 3: Kelola Peta (CRUD, Blokir Ruas, & Export/Import JSON) -->
+              <div class="tab-panel" id="tabManage" role="tabpanel" aria-labelledby="tabBtnManage" hidden>
+                <div class="tab-panel-inner manage-sections">
+                  <div class="data-io-bar">
+                    <button type="button" class="btn btn-ghost" id="btnExport">
+                      <svg class="ui-icon" width="14" height="14" aria-hidden="true"><use href="#icon-download"></use></svg>
+                      <span>Simpan JSON</span>
+                    </button>
+                    <label for="fileImport" class="btn btn-ghost file-upload-label">
+                      <svg class="ui-icon" width="14" height="14" aria-hidden="true"><use href="#icon-upload"></use></svg>
+                      <span>Muat JSON</span>
+                      <input type="file" id="fileImport" accept=".json" class="sr-only-input" />
+                    </label>
+                    <button type="button" class="btn btn-ghost" id="btnReset">
+                      <svg class="ui-icon" width="14" height="14" aria-hidden="true"><use href="#icon-rotate-ccw"></use></svg>
+                      <span>Reset</span>
+                    </button>
+                  </div>
+
+                  <hr class="divider" />
+
+                  <div class="manage-form">
+                    <h3>Simulasi Jalan Ditutup / Macet</h3>
+                    <div class="inline-action">
+                      <select id="selectBlockEdge" aria-label="Pilih ruas jalan untuk ditutup atau dibuka"></select>
+                      <button type="button" class="btn btn-secondary" id="btnToggleBlockEdge">Tutup / Buka</button>
+                    </div>
+                    <div id="blockedEdgesList" class="blocked-chips"></div>
+                  </div>
+
+                  <hr class="divider" />
+
+                  <form id="formAddEdge" class="manage-form">
+                    <h3>Tambah / Ubah Ruas Jalan</h3>
+                    <div class="form-row">
+                      <div class="field">
+                        <label for="edgeFrom">Dari Lokasi</label>
+                        <select id="edgeFrom"></select>
+                      </div>
+                      <div class="field">
+                        <label for="edgeTo">Ke Lokasi</label>
+                        <select id="edgeTo"></select>
+                      </div>
+                    </div>
+                    <div class="field">
+                      <label for="edgeRoad">Nama Jalan / Koridor</label>
+                      <input type="text" id="edgeRoad" placeholder="Contoh: Jl. Dharmawangsa" required />
+                    </div>
+                    <div class="form-row three-col">
+                      <div class="field">
+                        <label for="edgeDist">Jarak (km)</label>
+                        <input type="number" id="edgeDist" step="0.1" min="0.2" value="3.5" required />
+                      </div>
+                      <div class="field">
+                        <label for="edgeNormal">Normal (mnt)</label>
+                        <input type="number" id="edgeNormal" step="1" min="1" value="9" required />
+                      </div>
+                      <div class="field">
+                        <label for="edgeRush">Sibuk (mnt)</label>
+                        <input type="number" id="edgeRush" step="1" min="1" value="15" required />
+                      </div>
+                    </div>
+                    <div class="form-row">
+                      <label for="edgeToll" class="checkbox-row">
+                        <input type="checkbox" id="edgeToll" class="brand-checkbox" />
+                        <span>Ruas Jalan Tol</span>
+                      </label>
+                      <div class="field">
+                        <label for="edgeTollFee">Tarif Tol (Rp)</label>
+                        <input type="number" id="edgeTollFee" step="500" min="0" value="0" />
+                      </div>
+                    </div>
+                    <button type="submit" class="btn btn-secondary btn-full">Simpan Ruas Jalan</button>
+                  </form>
+
+                  <hr class="divider" />
+
+                  <form id="formAddNode" class="manage-form">
+                    <div class="form-head-inline">
+                      <h3>Tambah Titik Lokasi</h3>
+                      <button type="button" class="btn btn-ghost btn-sm" id="btnPickCoords" aria-pressed="false">
+                        <svg class="ui-icon" width="13" height="13" aria-hidden="true"><use href="#icon-map-pin"></use></svg>
+                        <span>Ambil dari Peta</span>
+                      </button>
+                    </div>
+                    <div class="field">
+                      <label for="newNodeName">Nama Lokasi</label>
+                      <input type="text" id="newNodeName" placeholder="Contoh: Pakuwon City / Unesa" required />
+                    </div>
+                    <div class="form-row">
+                      <div class="field">
+                        <label for="newNodeRegion">Wilayah</label>
+                        <select id="newNodeRegion">
+                          <option value="Surabaya Pusat">Surabaya Pusat</option>
+                          <option value="Surabaya Utara">Surabaya Utara</option>
+                          <option value="Surabaya Timur">Surabaya Timur</option>
+                          <option value="Surabaya Selatan">Surabaya Selatan</option>
+                          <option value="Surabaya Barat">Surabaya Barat</option>
+                        </select>
+                      </div>
+                      <div class="field">
+                        <label for="newNodeCategory">Kategori</label>
+                        <input type="text" id="newNodeCategory" placeholder="Kampus / Mall / Stasiun" value="Landmark" />
+                      </div>
+                    </div>
+                    <div class="form-row">
+                      <div class="field">
+                        <label for="newNodeLat">Latitude</label>
+                        <input type="number" id="newNodeLat" step="0.0001" min="-7.42" max="-7.17" value="-7.2740" required />
+                      </div>
+                      <div class="field">
+                        <label for="newNodeLon">Longitude</label>
+                        <input type="number" id="newNodeLon" step="0.0001" min="112.60" max="112.84" value="112.7810" required />
+                      </div>
+                    </div>
+                    <button type="submit" class="btn btn-secondary btn-full">Tambah Titik Lokasi</button>
+                  </form>
+
+                  <hr class="divider" />
+
+                  <div class="manage-form">
+                    <h3>Hapus Ruas atau Lokasi</h3>
+                    <div class="form-row">
+                      <div class="field">
+                        <label for="delEdgeFrom">Ruas Lokasi 1</label>
+                        <select id="delEdgeFrom"></select>
+                      </div>
+                      <div class="field">
+                        <label for="delEdgeTo">Ruas Lokasi 2</label>
+                        <select id="delEdgeTo"></select>
+                      </div>
+                    </div>
+                    <button type="button" id="btnDeleteEdge" class="btn btn-danger-outline btn-full">Hapus Ruas Jalan</button>
+
+                    <div class="field" style="margin-top: 10px;">
+                      <label for="delNodeSelect">Hapus Lokasi Beserta Rutenya</label>
+                      <div class="inline-action">
+                        <select id="delNodeSelect"></select>
+                        <button type="button" id="btnDeleteNode" class="btn btn-danger-outline">Hapus</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+          </aside>
+
+          <!-- Panel Kanan: Kanvas Peta Skematik & Peta Asli -->
+          <section class="map-section" aria-labelledby="map-heading">
+            <div class="card map-card">
+              <div class="map-toolbar">
+                <div class="map-title-group">
+                  <h2 id="map-heading">Peta Jaringan Surabaya</h2>
+                  <span class="mode-badge" id="activeModeBadge">Mobil &bull; Waktu Normal</span>
+                </div>
+
+                <div class="map-control-toolbar" id="mapToolbar" role="toolbar" aria-label="Kontrol tampilan dan interaksi peta">
+                  <div role="group" aria-label="Jenis Peta" class="toolbar-group">
+                    <button type="button" class="tb-btn" id="btnViewSvg" aria-pressed="true">Peta Skematik</button>
+                    <button type="button" class="tb-btn" id="btnViewOsm" aria-pressed="false">Peta Asli</button>
+                  </div>
+                  <span role="separator" aria-orientation="vertical" class="tb-sep"></span>
+                  <div role="group" aria-label="Kontrol Zoom" class="toolbar-group">
+                    <button type="button" class="tb-btn" id="btnZoomIn" aria-label="Perbesar peta" title="Perbesar peta">
+                      <svg class="ui-icon" width="14" height="14" aria-hidden="true"><use href="#icon-plus"></use></svg>
+                    </button>
+                    <button type="button" class="tb-btn" id="btnZoomOut" aria-label="Perkecil peta" title="Perkecil peta">
+                      <svg class="ui-icon" width="14" height="14" aria-hidden="true"><use href="#icon-minus"></use></svg>
+                    </button>
+                    <button type="button" class="tb-btn" id="btnZoomReset" aria-label="Reset zoom dan posisi peta" title="Reset posisi peta">Reset</button>
+                  </div>
+                  <span role="separator" aria-orientation="vertical" class="tb-sep"></span>
+                  <div role="group" aria-label="Tutup atau blokir ruas jalan" class="toolbar-group">
+                    <button type="button" class="tb-btn" id="btnBlockRoadMode" aria-pressed="false" title="Klik ruas jalan di peta untuk menutup atau membukanya">
+                      <svg class="ui-icon" width="14" height="14" aria-hidden="true"><use href="#icon-ban"></use></svg>
+                      <span>Tutup Jalan</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="map-legend-bar">
+                <div class="map-legend" aria-label="Legenda peta">
+                  <span class="legend-item"><i class="lg-dot lg-origin" aria-hidden="true"></i> Asal</span>
+                  <span class="legend-item"><i class="lg-dot lg-waypoint" aria-hidden="true"></i> Singgah</span>
+                  <span class="legend-item"><i class="lg-dot lg-dest" aria-hidden="true"></i> Tujuan</span>
+                  <span class="legend-item"><i class="lg-line lg-route" aria-hidden="true"></i> Rute Tercepat</span>
+                  <span class="legend-item"><i class="lg-line lg-toll" aria-hidden="true"></i> Jalan Tol</span>
+                  <span class="legend-item"><i class="lg-line lg-blocked" aria-hidden="true"></i> Ditutup/Macet</span>
+                </div>
+              </div>
+
+              <div class="map-canvas-wrap" id="mapCanvasWrap">
+                <!-- Peta Skematik SVG -->
+                <div id="svgMapContainer" class="svg-map-container">
+                  <svg id="surabayaMap" viewBox="0 0 920 620" preserveAspectRatio="xMidYMid meet" role="group" aria-label="Peta interaktif rute wilayah Surabaya">
+                    <defs>
+                      <linearGradient id="seaGrad" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stop-color="var(--sea-start)" />
+                        <stop offset="100%" stop-color="var(--sea-end)" />
+                      </linearGradient>
+                      <filter id="routeGlow" x="-20%" y="-20%" width="140%" height="140%">
+                        <feGaussianBlur stdDeviation="3.5" result="blur" />
+                        <feMerge>
+                          <feMergeNode in="blur" /><feMergeNode in="SourceGraphic" />
+                        </feMerge>
+                      </filter>
+                    </defs>
+
+                    <rect x="0" y="0" width="920" height="620" fill="var(--map-bg)" aria-hidden="true" />
+                    <g id="layerGrid" class="map-grid" aria-hidden="true"></g>
+
+                    <g id="layerGeo" aria-hidden="true">
+                      <path d="M 0,0 L 920,0 L 920,240 C 865,205 835,130 785,95 C 725,52 620,42 520,38 C 405,34 250,48 0,68 Z" fill="url(#seaGrad)" />
+                      <text x="330" y="24" class="geo-water-label">SELAT MADURA</text>
+
+                      <line x1="683" y1="102" x2="704" y2="14" class="suramadu-bridge" />
+                      <text x="714" y="25" class="geo-bridge-label">Arah Madura (Suramadu)</text>
+
+                      <path d="M 380,620 C 405,535 450,470 500,420 C 520,395 545,355 562,315 C 574,280 562,235 552,190 C 542,145 528,100 520,44"
+                            class="river-kalimas" />
+                      <text x="398" y="586" class="geo-river-label" transform="rotate(-64, 398, 586)">Kali Mas</text>
+
+                      <text x="115" y="120" class="region-watermark">SURABAYA BARAT</text>
+                      <text x="775" y="478" class="region-watermark">SURABAYA TIMUR</text>
+                      <text x="205" y="565" class="region-watermark">SURABAYA SELATAN</text>
+                    </g>
+
+                    <g id="layerEdges"></g>
+                    <g id="layerActiveRoute" aria-hidden="true"></g>
+                    <g id="layerSimOverlay" aria-hidden="true"></g>
+                    <g id="layerEdgeLabels" aria-hidden="true"></g>
+                    <g id="layerNodes"></g>
+
+                    <g transform="translate(46, 566)" class="compass-rose" aria-hidden="true">
+                      <circle cx="0" cy="0" r="20" />
+                      <polygon points="0,-14 4,-2 0,-5 -4,-2" class="compass-north" />
+                      <polygon points="0,14 4,2 0,5 -4,2" class="compass-south" />
+                      <text x="0" y="-23" text-anchor="middle">U</text>
+                    </g>
+                  </svg>
+                </div>
+
+                <!-- Peta Asli Surabaya (Leaflet + Esri ArcGIS Tiles) -->
+                <div id="leafletMapContainer" class="leaflet-map-container" hidden>
+                  <div id="leafletMap" class="leaflet-canvas" aria-label="Peta asli Surabaya"></div>
+                  <div class="basemap-switcher" role="group" aria-label="Gaya peta asli">
+                    <button type="button" class="bm-btn" data-basemap="street" aria-pressed="true">Peta Jalan</button>
+                    <button type="button" class="bm-btn" data-basemap="topo" aria-pressed="false">Topografi</button>
+                    <button type="button" class="bm-btn" data-basemap="satellite" aria-pressed="false">Satelit</button>
+                  </div>
+                  <div id="leafletOfflineNotice" class="leaflet-offline-notice" hidden>
+                    <p><strong>Peta asli tidak dapat dimuat (kemungkinan sedang offline).</strong></p>
+                    <button type="button" class="btn btn-primary" id="btnFallbackSvg">Kembali ke Peta Skematik</button>
+                  </div>
+                </div>
+
+                <div class="map-tooltip" id="mapTooltip" hidden></div>
+
+                <div class="map-statusbar">
+                  <span id="statusInstruction" class="status-instr">
+                    <svg class="ui-icon" width="14" height="14" aria-hidden="true"><use href="#icon-info"></use></svg>
+                    <span>Klik titik di peta untuk pilih Asal/Tujuan, geser untuk mengarahkan peta, atau scroll untuk zoom.</span>
+                  </span>
+                  <span class="status-coords" id="statusCoords">Surabaya &bull; 7.2575° S, 112.7521° E</span>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <!-- ==================== HALAMAN 3: DIREKTORI SURABAYA ==================== -->
+      <section id="view-direktori" class="app-view" aria-labelledby="dirHeading" hidden>
+        <div class="page-container">
+          <div class="page-header card">
+            <div>
+              <h1 id="dirHeading">Direktori Lokasi &amp; Ruas Surabaya</h1>
+              <p>Daftar titik strategis, koordinat GPS, jarak, waktu tempuh, dan tarif tol di Surabaya.</p>
+            </div>
+            <div class="dir-filters">
+              <div class="field">
+                <label for="dirSearch">Cari Lokasi / Jalan</label>
+                <input type="text" id="dirSearch" placeholder="Ketik nama tempat atau jalan..." />
+              </div>
+              <div class="field">
+                <label for="dirRegion">Filter Wilayah</label>
+                <select id="dirRegion">
+                  <option value="all">Semua Wilayah</option>
+                  <option value="Surabaya Utara">Surabaya Utara</option>
+                  <option value="Surabaya Pusat">Surabaya Pusat</option>
+                  <option value="Surabaya Timur">Surabaya Timur</option>
+                  <option value="Surabaya Selatan">Surabaya Selatan</option>
+                  <option value="Surabaya Barat">Surabaya Barat</option>
+                  <option value="Custom">Lokasi Kustom</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <section class="dir-section" aria-labelledby="dirNodesTitle">
+            <h2 id="dirNodesTitle">Titik Lokasi</h2>
+            <div class="dir-nodes-grid" id="dirNodesGrid"></div>
+          </section>
+
+          <section class="dir-section card table-card" aria-labelledby="dirEdgesTitle">
+            <div class="table-card-head">
+              <h2 id="dirEdgesTitle">Ruas Jalan &amp; Tol</h2>
+              <div class="segmented-control compact-seg" role="radiogroup" aria-label="Filter tipe jalan">
+                <button type="button" class="seg-btn dir-type-btn active" data-roadtype="all">Semua</button>
+                <button type="button" class="seg-btn dir-type-btn" data-roadtype="toll">Jalan Tol</button>
+                <button type="button" class="seg-btn dir-type-btn" data-roadtype="artery">Arteri</button>
+              </div>
+            </div>
+            <div class="compare-table-wrap dir-table-wrap" tabindex="0" role="region" aria-labelledby="dirTableCaption">
+              <table class="compare-table dir-table">
+                <caption id="dirTableCaption" class="visually-hidden">Tabel seluruh ruas jalan dan estimasi waktu tempuh di Surabaya</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Koridor / Nama Jalan</th>
+                    <th scope="col">Koneksi Lokasi</th>
+                    <th scope="col">Tipe &amp; Tarif</th>
+                    <th scope="col">Jarak</th>
+                    <th scope="col">Normal</th>
+                    <th scope="col">Jam Sibuk</th>
+                  </tr>
+                </thead>
+                <tbody id="dirEdgesTbody"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <!-- ==================== HALAMAN 4: ALGORITMA ==================== -->
+      <section id="view-algoritma" class="app-view" aria-labelledby="algoHeading" hidden>
+        <div class="page-container">
+          <div class="page-header card">
+            <div>
+              <h1 id="algoHeading">Algoritma Pencarian Rute</h1>
+              <p>Ringkasan cara kerja metode graf yang digunakan untuk mencari jalur optimal di Surabaya.</p>
+            </div>
+            <a href="#rute" class="btn btn-primary" data-nav="rute" data-preset-algo="compare">
+              <svg class="ui-icon" width="16" height="16" aria-hidden="true"><use href="#icon-zap"></use></svg>
+              <span>Bandingkan di Peta</span>
+            </a>
+          </div>
+
+          <div class="algo-cards-grid">
+            <article class="card algo-doc-card">
+              <span class="algo-tag">O((V + E) log V)</span>
+              <h2>Dijkstra</h2>
+              <p>Menjelajahi simpul dari titik asal secara bertahap berdasarkan total biaya terkecil menggunakan antrean prioritas.</p>
+              <ul>
+                <li>Dijamin optimal untuk bobot jarak/waktu positif.</li>
+                <li>Cocok untuk pencarian rute standar di Surabaya.</li>
+              </ul>
+            </article>
+
+            <article class="card algo-doc-card">
+              <span class="algo-tag">O((V + E) log V) + GPS</span>
+              <h2>A* (A-Star)</h2>
+              <p>Memandu pencarian Dijkstra memakai jarak lurus GPS (<em>Haversine</em>) agar lebih cepat mengarah ke tujuan.</p>
+              <ul>
+                <li>Umumnya mengevaluasi lebih sedikit simpul daripada Dijkstra.</li>
+                <li>Cocok untuk rute jarak jauh lintas wilayah Surabaya.</li>
+              </ul>
+            </article>
+
+            <article class="card algo-doc-card">
+              <span class="algo-tag">O(V × E)</span>
+              <h2>Bellman-Ford</h2>
+              <p>Melakukan relaksasi pada seluruh ruas jalan hingga maksimal <code>|V| - 1</code> kali untuk menemukan biaya terendah.</p>
+              <ul>
+                <li>Bermanfaat sebagai pembanding efisiensi iterasi dengan Dijkstra dan A*.</li>
+              </ul>
+            </article>
+
+            <article class="card algo-doc-card">
+              <span class="algo-tag">Top-K Alternatif</span>
+              <h2>Yen's K-Shortest Paths</h2>
+              <p>Menghasilkan hingga 3 opsi rute berbeda dengan menyisihkan sementara segmen jalur sebelumnya.</p>
+              <ul>
+                <li>Memberi alternatif tol barat, jalur tengah kota, dan koridor MERR timur.</li>
+              </ul>
+            </article>
+          </div>
+
+          <div class="card algo-insight-card">
+            <h2>Jarak Terpendek vs Rute Tercepat</h2>
+            <p>
+              Untuk <strong>Mobil</strong> di jam sibuk, perjalanan <strong>Tanjung Perak → Bandara Juanda</strong> lebih cepat lewat tol lingkar barat dibanding menembus pusat kota yang lebih pendek kilometernya. Sebaliknya, pengguna <strong>Motor</strong> atau opsi <strong>Hindari Jalan Tol</strong> dialihkan lewat jalan arteri atau MERR.
+            </p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  </div>
+
+  <!-- Urutan pemuatan JS: Leaflet -> Algoritma -> Data Surabaya -> Logika Utama -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="algorithms.js"></script>
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
