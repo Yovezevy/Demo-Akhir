@@ -510,8 +510,228 @@ window.SurabayaAlgorithms = (() => {
   }
 
   // --------------------------------------------------------------------------
-  // 6. RUTE ALTERNATIF (YEN'S K-SHORTEST PATHS), MULTI-STOP & PERBANDINGAN
+  // 6. RUTE MULTI-TUJUAN (SESUAI URUTAN & OTOMATIS GREEDY), PIN KUSTOM & K-SHORTEST
   // --------------------------------------------------------------------------
+
+  /** Menambahkan titik koordinat bebas dari peta dan menyambungkannya ke 2 simpul terdekat */
+  function connectCustomPoint(graph, name, lat, lon) {
+    const clean = name.trim();
+    const existing = graph.getNodeNames().filter((n) => n !== clean);
+    const point = { lat: Number(lat), lon: Number(lon) };
+
+    const nearest = existing
+      .map((nodeName) => ({
+        name: nodeName,
+        km: haversineKm(point, graph.nodes.get(nodeName))
+      }))
+      .sort((a, b) => a.km - b.km)
+      .slice(0, 2);
+
+    graph.addNode(clean, {
+      lat: point.lat,
+      lon: point.lon,
+      region: "Titik Peta",
+      category: "Pin Kustom",
+      desc: "Titik pilihan langsung di peta"
+    });
+
+    for (const neighbor of nearest) {
+      const dist = Math.max(0.3, Number((neighbor.km * 1.25).toFixed(1)));
+      graph.addEdge(clean, neighbor.name, {
+        distance: dist,
+        normalTime: Math.max(1, Math.round(dist * 2.2)),
+        rushTime: Math.max(2, Math.round(dist * 3.2)),
+        roadName: `Akses Lokal -> ${neighbor.name}`,
+        isToll: false,
+        tollFee: 0,
+        waypoints: null
+      });
+    }
+    return nearest;
+  }
+
+  /** Menggabungkan hasil beberapa etape (Asal -> Tujuan 1 -> Tujuan 2 -> ...) */
+  function assembleMultiStopResult(orderMode, algoName, origin, visitOrder, legs, greedyDecisions, opts, stats) {
+    const fullPath = [];
+    const allSteps = [];
+    const combinedTrace = [];
+    let totalDistance = 0;
+    let totalNormalTime = 0;
+    let totalRushTime = 0;
+
+    legs.forEach((leg, idx) => {
+      totalDistance += leg.distance;
+      totalNormalTime += leg.normalTime;
+      totalRushTime += leg.rushTime;
+
+      leg.path.forEach((node) => {
+        if (fullPath[fullPath.length - 1] !== node) fullPath.push(node);
+      });
+      leg.steps.forEach((s) => allSteps.push({ ...s, legNo: leg.legNo }));
+      (leg.trace || []).forEach((t) => {
+        combinedTrace.push({
+          ...t,
+          stepNo: combinedTrace.length + 1,
+          message: `[Etape ${idx + 1}: ${leg.from} -> ${leg.to}] ${t.message}`
+        });
+      });
+    });
+
+    const roundedDist = Number(totalDistance.toFixed(1));
+    const costInfo = estimateTripCost(allSteps, roundedDist, opts.vehicle);
+
+    return {
+      orderMode,
+      algorithm: algoName,
+      mode: opts.mode,
+      vehicle: opts.vehicle,
+      found: true,
+      origin,
+      visitOrder,
+      stopSequence: [origin, ...visitOrder],
+      path: fullPath,
+      fullPath,
+      legs,
+      steps: allSteps,
+      allSteps,
+      greedyDecisions,
+      totalDistance: roundedDist,
+      totalNormalTime: Math.round(totalNormalTime),
+      totalRushTime: Math.round(totalRushTime),
+      ...costInfo,
+      nodesVisited: stats.nodesVisited,
+      iterations: stats.iterations,
+      execTimeMs: Number(stats.execTimeMs.toFixed(3)),
+      trace: combinedTrace
+    };
+  }
+
+  /** Cara 1: Menjalankan rute SESUAI URUTAN tujuan yang dimasukkan pengguna */
+  function solveSequentialMultiStop(graph, origin, destinations, optionsOrMode = "distance", algoFn = dijkstra) {
+    const opts = normalizeOptions(optionsOrMode);
+    const validDests = (destinations || []).filter((d) => d && graph.hasNode(d));
+    const empty = {
+      orderMode: "sequential", algorithm: "Sesuai Urutan", found: false,
+      origin, visitOrder: [], stopSequence: [origin], path: [], fullPath: [],
+      legs: [], steps: [], allSteps: [], greedyDecisions: [],
+      totalDistance: 0, totalNormalTime: 0, totalRushTime: 0,
+      fuelCost: 0, tollCost: 0, transitFare: 0, totalTripCost: 0,
+      nodesVisited: 0, iterations: 0, execTimeMs: 0, trace: []
+    };
+
+    if (!graph.hasNode(origin) || !validDests.length) return empty;
+
+    let current = origin;
+    let baseAlgoName = "Dijkstra";
+    const legs = [];
+    const stats = { nodesVisited: 0, iterations: 0, execTimeMs: 0 };
+
+    for (let i = 0; i < validDests.length; i++) {
+      const target = validDests[i];
+      const res = algoFn(graph, current, target, opts);
+      baseAlgoName = res.algorithm;
+      stats.nodesVisited += res.nodesVisited;
+      stats.iterations += res.iterations;
+      stats.execTimeMs += res.execTimeMs;
+      if (!res.found) return { ...empty, algorithm: baseAlgoName };
+
+      legs.push({
+        legNo: i + 1,
+        from: current,
+        to: target,
+        inputIndex: i + 1,
+        distance: res.totalDistance,
+        normalTime: res.totalNormalTime,
+        rushTime: res.totalRushTime,
+        steps: res.steps,
+        path: res.path,
+        trace: res.trace
+      });
+      current = target;
+    }
+
+    return assembleMultiStopResult("sequential", baseAlgoName, origin, [...validDests], legs, [], opts, stats);
+  }
+
+  /** Cara 2: OTOMATIS (Greedy Nearest Neighbor) — selalu pilih tujuan terdekat dari posisi saat ini */
+  function solveGreedyMultiStop(graph, origin, destinations, optionsOrMode = "distance", algoFn = dijkstra) {
+    const opts = normalizeOptions(optionsOrMode);
+    const remaining = (destinations || [])
+      .filter((d) => d && graph.hasNode(d))
+      .map((name, idx) => ({ name, inputOrder: idx + 1 }));
+
+    const empty = {
+      orderMode: "greedy", algorithm: "Otomatis (Greedy)", found: false,
+      origin, visitOrder: [], stopSequence: [origin], path: [], fullPath: [],
+      legs: [], steps: [], allSteps: [], greedyDecisions: [],
+      totalDistance: 0, totalNormalTime: 0, totalRushTime: 0,
+      fuelCost: 0, tollCost: 0, transitFare: 0, totalTripCost: 0,
+      nodesVisited: 0, iterations: 0, execTimeMs: 0, trace: []
+    };
+
+    if (!graph.hasNode(origin) || !remaining.length) return empty;
+
+    let current = origin;
+    let baseAlgoName = "Dijkstra";
+    const legs = [];
+    const visitOrder = [];
+    const greedyDecisions = [];
+    const stats = { nodesVisited: 0, iterations: 0, execTimeMs: 0 };
+
+    while (remaining.length > 0) {
+      const evaluated = [];
+      for (const cand of remaining) {
+        const res = algoFn(graph, current, cand.name, opts);
+        baseAlgoName = res.algorithm;
+        stats.nodesVisited += res.nodesVisited;
+        stats.iterations += res.iterations;
+        stats.execTimeMs += res.execTimeMs;
+        if (res.found) evaluated.push({ cand, res });
+      }
+
+      if (!evaluated.length) return { ...empty, algorithm: baseAlgoName };
+
+      // Urutkan kandidat berdasarkan jarak terpendek dari posisi saat ini (Greedy)
+      evaluated.sort((a, b) =>
+        (a.res.totalDistance - b.res.totalDistance) || (a.res.primaryCost - b.res.primaryCost)
+      );
+
+      const best = evaluated[0];
+      greedyDecisions.push({
+        stepNo: legs.length + 1,
+        from: current,
+        chosen: best.cand.name,
+        originalInputOrder: best.cand.inputOrder,
+        chosenDistance: best.res.totalDistance,
+        candidates: evaluated.map((e) => ({
+          name: e.cand.name,
+          inputOrder: e.cand.inputOrder,
+          distance: e.res.totalDistance
+        }))
+      });
+
+      visitOrder.push(best.cand.name);
+      legs.push({
+        legNo: legs.length + 1,
+        from: current,
+        to: best.cand.name,
+        inputIndex: best.cand.inputOrder,
+        distance: best.res.totalDistance,
+        normalTime: best.res.totalNormalTime,
+        rushTime: best.res.totalRushTime,
+        steps: best.res.steps,
+        path: best.res.path,
+        trace: best.res.trace
+      });
+
+      current = best.cand.name;
+      const removeIdx = remaining.findIndex((r) => r === best.cand);
+      remaining.splice(removeIdx, 1);
+    }
+
+    return assembleMultiStopResult("greedy", baseAlgoName, origin, visitOrder, legs, greedyDecisions, opts, stats);
+  }
+
   function kShortestPaths(graph, source, destination, k = 3, optionsOrMode = "normalTime") {
     const opts = normalizeOptions(optionsOrMode);
     const first = dijkstra(graph, source, destination, opts);
@@ -559,52 +779,8 @@ window.SurabayaAlgorithms = (() => {
     return results;
   }
 
-  function runMultiStop(algoFn, graph, source, waypoint, destination, optionsOrMode) {
+  function compareAlgorithms(graph, source, destination, optionsOrMode = "normalTime") {
     const opts = normalizeOptions(optionsOrMode);
-    if (!waypoint || waypoint === source || waypoint === destination) {
-      return algoFn(graph, source, destination, opts);
-    }
-
-    const leg1 = algoFn(graph, source, waypoint, opts);
-    const leg2 = algoFn(graph, waypoint, destination, opts);
-
-    if (!leg1.found || !leg2.found) {
-      return buildResult(
-        leg1.algorithm, graph, [], opts,
-        leg1.nodesVisited + leg2.nodesVisited,
-        leg1.iterations + leg2.iterations,
-        leg1.execTimeMs + leg2.execTimeMs,
-        []
-      );
-    }
-
-    const combinedPath = leg1.path.concat(leg2.path.slice(1));
-    const combinedTrace = [
-      ...leg1.trace.map((t, i) => ({ ...t, stepNo: i + 1, message: `[Segmen 1 -> ${waypoint}] ${t.message}` })),
-      ...leg2.trace.map((t, i) => ({ ...t, stepNo: leg1.trace.length + i + 1, message: `[Segmen 2 -> ${destination}] ${t.message}` }))
-    ];
-
-    return buildResult(
-      `${leg1.algorithm} (via ${waypoint})`,
-      graph,
-      combinedPath,
-      opts,
-      leg1.nodesVisited + leg2.nodesVisited,
-      leg1.iterations + leg2.iterations,
-      leg1.execTimeMs + leg2.execTimeMs,
-      combinedTrace
-    );
-  }
-
-  function compareAlgorithms(graph, source, destination, optionsOrMode = "normalTime", waypoint = "") {
-    const opts = normalizeOptions(optionsOrMode);
-    if (waypoint && waypoint !== source && waypoint !== destination) {
-      return [
-        runMultiStop(dijkstra, graph, source, waypoint, destination, opts),
-        runMultiStop(aStar, graph, source, waypoint, destination, opts),
-        runMultiStop(bellmanFord, graph, source, waypoint, destination, opts)
-      ];
-    }
     return [
       dijkstra(graph, source, destination, opts),
       aStar(graph, source, destination, opts),
@@ -615,11 +791,14 @@ window.SurabayaAlgorithms = (() => {
   return {
     RouteGraph,
     makeEdgeKey,
+    haversineKm,
+    connectCustomPoint,
     dijkstra,
     aStar,
     bellmanFord,
     kShortestPaths,
-    runMultiStop,
+    solveSequentialMultiStop,
+    solveGreedyMultiStop,
     compareAlgorithms
   };
 })();
