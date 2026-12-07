@@ -82,7 +82,26 @@ html:has(> head > meta[name="color-scheme"][content="dark"]) .theme-icon-dark  {
 .card-header h2 { margin: 0; font-size: 17px; }
 .field { display: flex; flex-direction: column; gap: 4px; width: 100%; }
 .field label { font-size: 12px; font-weight: 600; color: var(--text-muted); display: flex; align-items: center; gap: 6px; }
-select { width: 100%; padding: 8px 10px; border-radius: 9px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-family: var(--font-sans); font-size: 13px; }
+select, input[type="text"], input[type="search"] {
+  width: 100%; min-height: 38px; padding: 8px 10px; border-radius: 9px;
+  border: 1px solid var(--border); background: var(--bg); color: var(--text);
+  font: inherit; font-size: 13px;
+}
+.search-box-wrap { position: relative; }
+.search-suggest-list {
+  position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 650;
+  list-style: none; margin: 0; padding: 5px; max-height: 240px; overflow-y: auto;
+  background: var(--surface); border: 1px solid var(--border-hi); border-radius: 11px; box-shadow: var(--shadow);
+  display: flex; flex-direction: column; gap: 3px;
+}
+.suggest-btn {
+  width: 100%; text-align: left; padding: 7px 9px; border: none; border-radius: 8px;
+  background: transparent; color: var(--text); font-family: var(--font-sans); cursor: pointer;
+  display: flex; flex-direction: column; gap: 1px;
+}
+.suggest-btn:hover, .suggest-btn.is-active { background: var(--surface-mint); }
+.suggest-btn strong { font-size: 12.5px; }
+.suggest-btn small { font-size: 11px; color: var(--text-muted); }
 .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .inline-action { display: flex; gap: 8px; }
 

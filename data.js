@@ -62,6 +62,42 @@ window.SurabayaData = (() => {
     ["Bundaran Waru", "Bandara Juanda", 7.6, "Tol Waru – Juanda", [[-7.356, 112.753], [-7.367, 112.775]]]
   ];
 
+  // Daftar 30 tempat populer Surabaya (Mall, Kampus, Stasiun, Rumah Sakit, Wisata)
+  // Digunakan agar pengguna bisa langsung mencari tujuan tanpa menambah titik manual
+  const PLACES = [
+    { name: "Tunjungan Plaza",            lat: -7.2623, lon: 112.7393, desc: "Jl. Basuki Rahmat, Genteng" },
+    { name: "Pakuwon Mall",               lat: -7.2896, lon: 112.6754, desc: "Jl. Puncak Indah Lontar, Wiyung" },
+    { name: "Galaxy Mall",                lat: -7.2756, lon: 112.7810, desc: "Jl. Dharmahusada Indah Timur, Mulyorejo" },
+    { name: "Royal Plaza",                lat: -7.3094, lon: 112.7347, desc: "Jl. Ahmad Yani No. 16-18, Wonokromo" },
+    { name: "Ciputra World Surabaya",     lat: -7.2913, lon: 112.7196, desc: "Jl. Mayjen Sungkono No. 89, Dukuh Pakis" },
+    { name: "Grand City Mall",            lat: -7.2619, lon: 112.7503, desc: "Jl. Walikota Mustajab, Gubeng" },
+    { name: "Plaza Surabaya (Delta)",     lat: -7.2652, lon: 112.7483, desc: "Jl. Pemuda No. 33-37, Embong Kaliasin" },
+    { name: "Plaza Marina",               lat: -7.3204, lon: 112.7478, desc: "Jl. Margorejo Indah No. 97, Wonocolo" },
+    { name: "Pakuwon City Mall",          lat: -7.2738, lon: 112.8058, desc: "Jl. Kejawan Putih Mutiara, Mulyorejo" },
+    { name: "Lenmarc Mall",               lat: -7.2852, lon: 112.6836, desc: "Jl. Mayjen Jonosewojo, Sambikerep" },
+    { name: "City of Tomorrow (CITO)",    lat: -7.3489, lon: 112.7294, desc: "Jl. Ahmad Yani No. 288, Gayungan" },
+    { name: "BG Junction",                lat: -7.2535, lon: 112.7327, desc: "Jl. Bubutan No. 1-7, Bubutan" },
+    { name: "Unair Kampus A",             lat: -7.2657, lon: 112.7586, desc: "Jl. Mayjen Prof. Dr. Moestopo, Tambaksari" },
+    { name: "Unair Kampus B",             lat: -7.2722, lon: 112.7589, desc: "Jl. Airlangga No. 4-6, Gubeng" },
+    { name: "Unair Kampus C",             lat: -7.2683, lon: 112.7847, desc: "Jl. Dr. Ir. H. Soekarno, Mulyorejo" },
+    { name: "Unesa Lidah Wetan",          lat: -7.3016, lon: 112.6716, desc: "Jl. Raya Kampus Unesa, Lakarsantri" },
+    { name: "Unesa Ketintang",            lat: -7.3159, lon: 112.7267, desc: "Jl. Ketintang, Gayungan" },
+    { name: "UPN Veteran Jatim",          lat: -7.3335, lon: 112.7885, desc: "Jl. Raya Rungkut Madya, Gunung Anyar" },
+    { name: "Universitas Kristen Petra",  lat: -7.3396, lon: 112.7375, desc: "Jl. Siwalankerto No. 121, Wonocolo" },
+    { name: "Ubaya Tenggilis",            lat: -7.3204, lon: 112.7676, desc: "Jl. Raya Kalirungkut, Tenggilis Mejoyo" },
+    { name: "Universitas Ciputra",        lat: -7.2866, lon: 112.6321, desc: "CitraLand CBD Boulevard, Sambikerep" },
+    { name: "RSUD Dr. Soetomo",           lat: -7.2685, lon: 112.7579, desc: "Jl. Mayjen Prof. Dr. Moestopo, Gubeng" },
+    { name: "RSPremier Surabaya",         lat: -7.3065, lon: 112.7647, desc: "Jl. Nginden Intan Barat, Sukolilo" },
+    { name: "Taman Bungkul",              lat: -7.2914, lon: 112.7398, desc: "Jl. Taman Bungkul, Darmo" },
+    { name: "Masjid Al Akbar Surabaya",   lat: -7.3364, lon: 112.7155, desc: "Jl. Masjid Al-Akbar Timur, Jambangan" },
+    { name: "Wisata Religi Ampel",        lat: -7.2300, lon: 112.7429, desc: "Jl. Ampel Masjid, Semampir" },
+    { name: "Balai Kota Surabaya",        lat: -7.2591, lon: 112.7470, desc: "Jl. Taman Surya No. 1, Genteng" },
+    { name: "House of Sampoerna",         lat: -7.2307, lon: 112.7343, desc: "Taman Sampoerna No. 6, Krembangan" },
+    { name: "Terminal Purabaya Bungurasih", lat: -7.3517, lon: 112.7248, desc: "Jl. Letjen Sutoyo, Waru" },
+    { name: "Stasiun Pasar Turi",         lat: -7.2484, lon: 112.7311, desc: "Jl. Semarang No. 1, Bubutan" },
+    { name: "Stasiun Wonokromo",          lat: -7.3029, lon: 112.7380, desc: "Jl. Stasiun Wonokromo, Wonokromo" }
+  ];
+
   function createDefaultGraph() {
     const graph = new window.SurabayaAlgorithms.RouteGraph();
     for (const [name, info] of Object.entries(NODES)) graph.addNode(name, info);
@@ -71,5 +107,5 @@ window.SurabayaData = (() => {
     return graph;
   }
 
-  return { NODES, ROUTES, createDefaultGraph };
+  return { NODES, ROUTES, PLACES, createDefaultGraph };
 })();

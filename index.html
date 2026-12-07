@@ -137,19 +137,29 @@
             <div class="card">
               <div class="card-header"><h2>Uji Cepat Multi-Tujuan</h2></div>
               <form id="homeQuickForm" class="quick-form">
+                <datalist id="placesDatalist"></datalist>
                 <div class="field">
                   <label for="homeOrigin"><span class="dot dot-origin" aria-hidden="true"></span> Titik Awal (A)</label>
-                  <select id="homeOrigin"></select>
+                  <input type="text" id="homeOrigin" name="homeOrigin" list="placesDatalist" value="Tunjungan" placeholder="Ketik lokasi awal..." autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" required />
                 </div>
                 <div class="form-row">
-                  <div class="field"><label for="homeDest1"><span class="dot dot-dest" aria-hidden="true"></span> Tujuan 1</label><select id="homeDest1"></select></div>
-                  <div class="field"><label for="homeDest2"><span class="dot dot-dest" aria-hidden="true"></span> Tujuan 2</label><select id="homeDest2"></select></div>
+                  <div class="field">
+                    <label for="homeDest1"><span class="dot dot-dest" aria-hidden="true"></span> Tujuan 1</label>
+                    <input type="text" id="homeDest1" name="homeDest1" list="placesDatalist" value="Bandara Juanda" placeholder="Cari tujuan 1..." autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" required />
+                  </div>
+                  <div class="field">
+                    <label for="homeDest2"><span class="dot dot-dest" aria-hidden="true"></span> Tujuan 2</label>
+                    <input type="text" id="homeDest2" name="homeDest2" list="placesDatalist" value="Stasiun Gubeng" placeholder="Cari tujuan 2..." autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" required />
+                  </div>
                 </div>
                 <div class="form-row">
-                  <div class="field"><label for="homeDest3"><span class="dot dot-dest" aria-hidden="true"></span> Tujuan 3</label><select id="homeDest3"></select></div>
+                  <div class="field">
+                    <label for="homeDest3"><span class="dot dot-dest" aria-hidden="true"></span> Tujuan 3 (Opsional)</label>
+                    <input type="text" id="homeDest3" name="homeDest3" list="placesDatalist" value="ITS Sukolilo" placeholder="Cari tujuan 3..." autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" />
+                  </div>
                   <div class="field">
                     <label for="homeOrderMode">Cara Jalan</label>
-                    <select id="homeOrderMode">
+                    <select id="homeOrderMode" name="homeOrderMode">
                       <option value="greedy">Otomatis (Greedy)</option>
                       <option value="sequential">Sesuai Urutan</option>
                     </select>
@@ -176,7 +186,7 @@
       <!-- ==================== HALAMAN 2: PETA NAVIGASI (2D & VISUAL 3D) ==================== -->
       <section id="view-rute" class="app-view" aria-label="Peta Navigasi Multi-Tujuan" hidden>
         <div class="workspace">
-          <!-- Sidebar Kiri: Kontrol & Rincian Jarak -->
+          <!-- Sidebar Kiri: Pencarian Lokasi & Rincian Jarak -->
           <aside class="sidebar">
             <section class="card">
               <div class="card-header">
@@ -187,25 +197,34 @@
                 </button>
               </div>
 
-              <div class="field" style="margin-bottom: 10px;">
-                <label for="selectOrigin"><span class="dot dot-origin" aria-hidden="true"></span> Titik Awal (A)</label>
-                <select id="selectOrigin"></select>
-              </div>
+              <search aria-label="Pencarian lokasi awal dan tujuan">
+                <!-- Cari Titik Awal -->
+                <div class="field" style="margin-bottom: 10px;">
+                  <label for="searchOrigin"><span class="dot dot-origin" aria-hidden="true"></span> Titik Awal (A)</label>
+                  <div class="search-box-wrap">
+                    <input type="search" id="searchOrigin" name="origin" value="Tunjungan" placeholder="Ketik lokasi awal (mis. Tunjungan Plaza, Unair)..." autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" aria-expanded="false" aria-controls="suggestOrigin" />
+                    <ul id="suggestOrigin" class="search-suggest-list" role="list" hidden></ul>
+                  </div>
+                </div>
 
+                <!-- Cari Tujuan Baru (Langsung klik hasil -> otomatis masuk daftar & peta) -->
+                <div class="field" style="margin-bottom: 10px;">
+                  <label for="searchDest"><span class="dot dot-dest" aria-hidden="true"></span> Cari &amp; Tambah Tujuan Otomatis</label>
+                  <div class="search-box-wrap">
+                    <input type="search" id="searchDest" name="dest" placeholder="Ketik mall, kampus, jalan, atau tempat di Surabaya..." autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" aria-expanded="false" aria-controls="suggestDest" />
+                    <ul id="suggestDest" class="search-suggest-list" role="list" hidden></ul>
+                  </div>
+                </div>
+              </search>
+
+              <!-- Daftar Tujuan Aktif -->
               <div class="control-group">
                 <div class="dest-list-head">
                   <span class="control-label">Daftar Titik Tujuan (<span id="destCountLabel">0</span>)</span>
                   <button type="button" class="btn-mini-link" id="btnClearDests">Reset</button>
                 </div>
                 <p id="reorderStatus" role="status" class="visually-hidden"></p>
-                <ol id="destinationsList" class="dest-stops-list" aria-label="Daftar titik tujuan"></ol>
-                <div class="inline-action" style="margin-top: 8px;">
-                  <select id="selectAddDest" aria-label="Pilih lokasi tambahan"></select>
-                  <button type="button" class="btn btn-secondary btn-sm" id="btnAddDest">
-                    <svg class="ui-icon" width="13" height="13" aria-hidden="true"><use href="#icon-plus"></use></svg>
-                    <span>Tambah</span>
-                  </button>
-                </div>
+                <ol id="destinationsList" class="dest-stops-list" role="list" aria-label="Daftar titik tujuan"></ol>
               </div>
 
               <div class="control-group" style="margin-bottom: 0;">

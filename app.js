@@ -11,10 +11,16 @@
  */
 
 (() => {
-  const { createDefaultGraph } = window.SurabayaData;
+  const { NODES, PLACES = [], createDefaultGraph } = window.SurabayaData;
   const {
     connectCustomPoint, solveSequentialMultiStop, solveGreedyMultiStop
   } = window.SurabayaAlgorithms;
+
+  // Gabungan 16 titik jaringan + 31 tempat populer Surabaya untuk pencarian instan
+  const LOCAL_PLACES = [
+    ...Object.entries(NODES).map(([name, m]) => ({ name, lat: m.lat, lon: m.lon, desc: `${m.region} • ${m.desc}` })),
+    ...PLACES
+  ];
 
   // --------------------------------------------------------------------------
   // 1. STATE & DATA SKENARIO
@@ -109,16 +115,9 @@
   }
 
   function renderHome() {
-    const nodes = state.graph.getNodeNames();
-    const fill = (id, def) => {
-      const el = $(id);
-      el.innerHTML = nodes.map((n) => `<option value="${esc(n)}">${esc(n)}</option>`).join("");
-      if (nodes.includes(def)) el.value = def;
-    };
-    fill("homeOrigin", "Tunjungan");
-    fill("homeDest1", "Bandara Juanda");
-    fill("homeDest2", "Stasiun Gubeng");
-    fill("homeDest3", "ITS Sukolilo");
+    $("placesDatalist").innerHTML = LOCAL_PLACES
+      .map((p) => `<option value="${esc(p.name)}">${esc(p.desc)}</option>`)
+      .join("");
 
     // Gambar graf tipis di belakang judul Home
     const toXY = (lat, lon) => ({
@@ -131,7 +130,7 @@
       const b = toXY(state.graph.nodes.get(e.to).lat, state.graph.nodes.get(e.to).lon);
       svg += `<line x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" class="hero-backdrop-edge" />`;
     });
-    nodes.forEach((n) => {
+    state.graph.getNodeNames().forEach((n) => {
       const p = toXY(state.graph.nodes.get(n).lat, state.graph.nodes.get(n).lon);
       svg += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4.5" class="hero-backdrop-node" />`;
     });
@@ -154,7 +153,7 @@
         const sc = MULTI_SCENARIOS[Number(btn.dataset.sc)];
         state.origin = sc.origin;
         state.destinations = [...sc.destinations];
-        $("selectOrigin").value = state.origin;
+        $("searchOrigin").value = state.origin;
         renderDestinationsList();
         calculateAndRender();
         navigateTo("rute");
@@ -163,15 +162,161 @@
   }
 
   // --------------------------------------------------------------------------
-  // 3. DAFTAR MULTI-TUJUAN & PERHITUNGAN RUTE
+  // 3. PENCARIAN LOKASI OTOMATIS, DAFTAR MULTI-TUJUAN & PERHITUNGAN RUTE
   // --------------------------------------------------------------------------
-  function populateSelects() {
-    const nodes = state.graph.getNodeNames();
-    const html = nodes.map((n) => `<option value="${esc(n)}">${esc(n)}</option>`).join("");
-    $("selectOrigin").innerHTML = html;
-    $("selectAddDest").innerHTML = html;
-    if (nodes.includes(state.origin)) $("selectOrigin").value = state.origin;
-    if (nodes.includes("ITS Sukolilo")) $("selectAddDest").value = "ITS Sukolilo";
+  /** Pastikan lokasi hasil pencarian tersambung otomatis ke graf jalan */
+  function ensurePlaceInGraph(place) {
+    if (!place || !place.name) return;
+    if (!state.graph.hasNode(place.name)) {
+      connectCustomPoint(state.graph, place.name, place.lat, place.lon, place.desc || "Surabaya");
+    }
+  }
+
+  /** Cari lokasi dari daftar tempat Surabaya + API geocoding langsung (hybrid) */
+  async function searchLocations(query, signal) {
+    const q = (query || "").trim().toLowerCase();
+    const localHits = (q
+      ? LOCAL_PLACES.filter((p) => p.name.toLowerCase().includes(q) || p.desc.toLowerCase().includes(q))
+      : LOCAL_PLACES.slice(0, 6)
+    ).slice(0, 6);
+
+    if (q.length < 2) return localHits;
+
+    let remoteHits = [];
+    try {
+      const url = `https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=${encodeURIComponent(query + " Surabaya")}&location=112.74,-7.28&searchExtent=112.50,-7.48,112.90,-7.12&outFields=PlaceName,Place_addr&maxLocations=6&f=json`;
+      const res = await fetch(url, { signal });
+      if (res.ok) {
+        const data = await res.json();
+        remoteHits = (data.candidates || [])
+          .filter((c) => c.location && c.address)
+          .map((c) => ({
+            name: (c.attributes?.PlaceName || c.address.split(",")[0]).trim(),
+            lat: c.location.y,
+            lon: c.location.x,
+            desc: c.attributes?.Place_addr || c.address
+          }));
+      }
+    } catch (err) {
+      if (err?.name === "AbortError") return localHits;
+    }
+
+    if (!remoteHits.length) {
+      try {
+        const res = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(query + " Surabaya")}&lat=-7.28&lon=112.74&limit=5`, { signal });
+        if (res.ok) {
+          const data = await res.json();
+          remoteHits = (data.features || []).map((f) => ({
+            name: (f.properties?.name || f.properties?.street || query).trim(),
+            lat: f.geometry.coordinates[1],
+            lon: f.geometry.coordinates[0],
+            desc: [f.properties?.street, f.properties?.district, f.properties?.city].filter(Boolean).join(", ") || "Surabaya"
+          }));
+        }
+      } catch {}
+    }
+
+    const merged = [];
+    const seen = new Set();
+    for (const item of [...localHits, ...remoteHits]) {
+      const key = item.name.toLowerCase();
+      if (!seen.has(key)) { seen.add(key); merged.push(item); }
+      if (merged.length >= 8) break;
+    }
+    return merged;
+  }
+
+  /** Resolusi teks tempat di form Home menjadi objek lokasi pada graf */
+  async function resolvePlaceByName(text) {
+    const clean = (text || "").trim();
+    if (!clean) return null;
+    if (state.graph.hasNode(clean)) return clean;
+    const local = LOCAL_PLACES.find((p) => p.name.toLowerCase() === clean.toLowerCase());
+    if (local) { ensurePlaceInGraph(local); return local.name; }
+    const hits = await searchLocations(clean);
+    if (hits.length) { ensurePlaceInGraph(hits[0]); return hits[0].name; }
+    return null;
+  }
+
+  /** Pasang autocomplete interaktif pada input pencarian lokasi */
+  function attachSearchInput(inputEl, listEl, onSelect) {
+    let items = [];
+    let activeIdx = -1;
+    let debounceTimer = null;
+    let ctrl = null;
+
+    const closeList = () => {
+      listEl.hidden = true;
+      inputEl.setAttribute("aria-expanded", "false");
+      activeIdx = -1;
+    };
+
+    const renderList = (results) => {
+      items = results;
+      activeIdx = results.length ? 0 : -1;
+      if (!results.length) return closeList();
+      listEl.innerHTML = results.map((p, i) => `
+        <li>
+          <button type="button" class="suggest-btn ${i === activeIdx ? "is-active" : ""}" data-sidx="${i}">
+            <strong>${esc(p.name)}</strong>
+            <small>${esc(p.desc)}</small>
+          </button>
+        </li>`).join("");
+      listEl.hidden = false;
+      inputEl.setAttribute("aria-expanded", "true");
+      listEl.querySelectorAll(".suggest-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const picked = items[Number(btn.dataset.sidx)];
+          if (picked) { closeList(); onSelect(picked); }
+        });
+      });
+    };
+
+    const triggerSearch = () => {
+      clearTimeout(debounceTimer);
+      if (ctrl) ctrl.abort();
+      const q = inputEl.value;
+      const quick = LOCAL_PLACES.filter((p) => !q.trim() || p.name.toLowerCase().includes(q.trim().toLowerCase()) || p.desc.toLowerCase().includes(q.trim().toLowerCase())).slice(0, 6);
+      renderList(quick);
+
+      if (q.trim().length >= 2) {
+        debounceTimer = setTimeout(async () => {
+          ctrl = new AbortController();
+          const merged = await searchLocations(q, ctrl.signal);
+          if (document.activeElement === inputEl) renderList(merged);
+        }, 230);
+      }
+    };
+
+    inputEl.addEventListener("focus", triggerSearch);
+    inputEl.addEventListener("input", triggerSearch);
+    inputEl.addEventListener("keydown", (e) => {
+      if (e.isComposing) return;
+      if (listEl.hidden || !items.length) return;
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        activeIdx = (activeIdx + 1) % items.length;
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        activeIdx = (activeIdx - 1 + items.length) % items.length;
+      } else if (e.key === "Enter" && activeIdx >= 0) {
+        e.preventDefault();
+        const picked = items[activeIdx];
+        closeList();
+        onSelect(picked);
+        return;
+      } else if (e.key === "Escape") {
+        return closeList();
+      } else return;
+
+      listEl.querySelectorAll(".suggest-btn").forEach((b, i) => b.classList.toggle("is-active", i === activeIdx));
+    });
+
+    document.addEventListener("pointerdown", (e) => {
+      if (!e.target.closest(".search-box-wrap") || (!inputEl.contains(e.target) && !listEl.contains(e.target))) {
+        closeList();
+      }
+    });
   }
 
   function renderDestinationsList() {
@@ -247,11 +392,10 @@
   }
 
   function calculateAndRender() {
-    state.origin = $("selectOrigin").value;
     if (!state.origin || !state.destinations.length) {
       state.seqResult = state.greedyResult = state.activeResult = null;
       $("orderCompareBanner").hidden = $("greedyLogBox").hidden = true;
-      $("resultContainer").innerHTML = `<div class="empty-state">Pilih 1 Titik Awal dan minimal 1 Titik Tujuan di peta.</div>`;
+      $("resultContainer").innerHTML = `<div class="empty-state">Pilih 1 Titik Awal dan minimal 1 Titik Tujuan lewat pencarian atau klik peta.</div>`;
       updateMapLayers();
       return;
     }
@@ -419,12 +563,11 @@
       map.on("click", (e) => {
         const pinName = `Pin Peta #${state.pinCount++}`;
         connectCustomPoint(state.graph, pinName, e.lngLat.lat, e.lngLat.lng);
-        populateSelects();
         renderHome();
 
         if (state.pickingOrigin) {
           state.origin = pinName;
-          $("selectOrigin").value = pinName;
+          $("searchOrigin").value = pinName;
           state.pickingOrigin = false;
           $("btnPickOrigin").setAttribute("aria-pressed", "false");
           $("mapPickBanner").textContent = "Klik penanda atau area peta untuk tambah tujuan";
@@ -489,7 +632,7 @@
       el.addEventListener("click", (ev) => {
         ev.stopPropagation();
         if (state.pickingOrigin) {
-          state.origin = name; $("selectOrigin").value = name;
+          state.origin = name; $("searchOrigin").value = name;
           state.pickingOrigin = false; $("btnPickOrigin").setAttribute("aria-pressed", "false");
           showToast(`Titik Awal: ${name}`);
         } else {
@@ -685,22 +828,44 @@
   }
 
   function bindAllEvents() {
-    $("homeQuickForm").addEventListener("submit", (e) => {
+    $("homeQuickForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      state.origin = $("homeOrigin").value;
-      state.destinations = [$("homeDest1").value, $("homeDest2").value, $("homeDest3").value];
-      $("selectOrigin").value = state.origin;
+      const orig = await resolvePlaceByName($("homeOrigin").value);
+      const dests = [];
+      for (const id of ["homeDest1", "homeDest2", "homeDest3"]) {
+        const resolved = await resolvePlaceByName($(id).value);
+        if (resolved) dests.push(resolved);
+      }
+      if (!orig || !dests.length) return showToast("Lokasi tidak ditemukan di Surabaya");
+      state.origin = orig;
+      state.destinations = dests;
+      $("searchOrigin").value = orig;
       setOrderMode($("homeOrderMode").value);
       renderDestinationsList();
       calculateAndRender();
       navigateTo("rute");
     });
 
-    $("selectOrigin").addEventListener("change", () => { state.origin = $("selectOrigin").value; calculateAndRender(); });
-    $("btnAddDest").addEventListener("click", () => {
-      state.destinations.push($("selectAddDest").value);
-      renderDestinationsList(); calculateAndRender();
+    // Pencarian Titik Awal & Tambah Tujuan Otomatis (tanpa tombol + Tambah)
+    attachSearchInput($("searchOrigin"), $("suggestOrigin"), (place) => {
+      ensurePlaceInGraph(place);
+      state.origin = place.name;
+      $("searchOrigin").value = place.name;
+      calculateAndRender();
+      state.map?.flyTo({ center: [place.lon, place.lat], duration: 700 });
+      showToast(`Titik Awal: ${place.name}`);
     });
+
+    attachSearchInput($("searchDest"), $("suggestDest"), (place) => {
+      ensurePlaceInGraph(place);
+      state.destinations.push(place.name);
+      $("searchDest").value = "";
+      renderDestinationsList();
+      calculateAndRender();
+      state.map?.flyTo({ center: [place.lon, place.lat], duration: 700 });
+      showToast(`Tujuan #${state.destinations.length}: ${place.name}`);
+    });
+
     $("btnClearDests").addEventListener("click", () => { state.destinations = []; renderDestinationsList(); calculateAndRender(); });
     $("btnPickOrigin").addEventListener("click", () => {
       state.pickingOrigin = !state.pickingOrigin;
@@ -746,8 +911,8 @@
 
   document.addEventListener("DOMContentLoaded", () => {
     initNavAndTheme();
-    populateSelects();
     renderHome();
+    $("searchOrigin").value = state.origin;
     renderDestinationsList();
     setOrderMode("greedy");
     bindAllEvents();

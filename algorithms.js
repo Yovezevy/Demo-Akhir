@@ -69,19 +69,22 @@ window.SurabayaAlgorithms = (() => {
     return 6371 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
   }
 
-  /** Klik sembarang titik di peta -> sambungkan ke 2 lokasi terdekat pada graf */
-  function connectCustomPoint(graph, name, lat, lon) {
+  /** Menyambungkan titik baru (dari pencarian atau klik peta) ke 3 simpul terdekat */
+  function connectCustomPoint(graph, name, lat, lon, desc = "Hasil pencarian lokasi") {
+    const clean = name.trim();
+    if (!clean || graph.hasNode(clean)) return [];
+
     const point = { lat: Number(lat), lon: Number(lon) };
     const nearest = graph.getNodeNames()
-      .filter((n) => n !== name)
+      .filter((n) => n !== clean)
       .map((n) => ({ name: n, km: haversineKm(point, graph.nodes.get(n)) }))
       .sort((a, b) => a.km - b.km)
-      .slice(0, 2);
+      .slice(0, 3);
 
-    graph.addNode(name, { lat: point.lat, lon: point.lon, region: "Titik Peta", desc: "Pin pilihan di peta" });
+    graph.addNode(clean, { lat: point.lat, lon: point.lon, region: "Surabaya", desc });
     for (const n of nearest) {
       const dist = Math.max(0.3, Number((n.km * 1.25).toFixed(1)));
-      graph.addEdge(name, n.name, dist, `Akses Lokal -> ${n.name}`);
+      graph.addEdge(clean, n.name, dist, `Akses Jl. Lokal -> ${n.name}`);
     }
     return nearest;
   }

@@ -6,9 +6,9 @@ Aplikasi web navigasi **multi-tujuan** (*multi-stop*, mirip **Grab / Gojek**) un
 
 ## Ketentuan & Fitur Utama
 
-1. **Multi-Tujuan di Peta (`1` Awal + Banyak Tujuan)**
-   - Klik penanda lokasi di peta atau klik area mana pun di peta untuk menambahkan titik tujuan baru (`connectCustomPoint()` otomatis menyambungkan pin bebas ke 2 ruas jalan terdekat).
-   - Urutan daftar tujuan dapat dinaikkan, diturunkan, atau dihapus kapan saja.
+1. **Pencarian Lokasi Otomatis & Multi-Tujuan di Peta (`1` Awal + Banyak Tujuan)**
+   - Ketik langsung nama lokasi, mall, kampus, stasiun, atau jalan di Surabaya pada kotak pencarian (`#searchOrigin` & `#searchDest`). Sistem menggabungkan pencarian tempat lokal Surabaya (`PLACES`) dan API *geocoding* online (`searchLocations()`), lalu klik salah satu saran agar lokasi otomatis masuk ke daftar tujuan (`ensurePlaceInGraph()` + `connectCustomPoint()` menyambungkannya ke 3 simpul terdekat tanpa perlu tambah titik manual).
+   - Klik penanda atau area mana pun di peta juga tetap dapat menambah titik tujuan, dan urutannya bisa dinaikkan, diturunkan, atau dihapus kapan saja.
 2. **Dua Cara Menjalankan Rute**
    - **Cara 1 — Sesuai Urutan (`solveSequentialMultiStop`)**: Tujuan dikunjungi persis mengikuti urutan yang dimasukkan pengguna (`Awal -> Tujuan 1 -> Tujuan 2 -> ...`).
    - **Cara 2 — Otomatis / Greedy Algorithm (`solveGreedyMultiStop`)**: Urutan input diabaikan. Dari posisi saat ini, sistem mencari titik tujuan terdekat lebih dulu lewat Dijkstra, bergerak ke titik itu, lalu mengulanginya hingga semua tujuan terkunjungi.
@@ -58,11 +58,11 @@ flowchart TD
 
 | File | Isi & Tugas | Fungsi / Simbol Utama |
 | :--- | :--- | :--- |
-| `data.js` | Data jalan Surabaya | `NODES` (16 titik), `ROUTES` (31 ruas), `createDefaultGraph()` |
+| `data.js` | Data lokasi & jalan Surabaya | `NODES` (16 titik utama), `ROUTES` (31 ruas), `PLACES` (31 tempat populer), `createDefaultGraph()` |
 | `algorithms.js` | Graf & algoritma rute | `RouteGraph`, `connectCustomPoint()`, `dijkstra()`, `solveSequentialMultiStop()`, `solveGreedyMultiStop()` |
-| `index.html` | 3 halaman SPA & ikon SVG | `#view-home`, `#view-rute`, `#view-penjelasan`, `#surabayaMap3d`, `#simVideoCanvas` |
-| `styles.css` | Warna tema, marker 3D & responsif | `.stop-pill-marker`, `.node-dot-marker`, `.dest-stop-item` |
-| `app.js` | Pengendali peta 2D/3D & simulasi | `moveDestination()`, `calculateAndRender()`, `initMap()`, `buildCity3dGeoJSON()`, `drawVideoFrame()` |
+| `index.html` | 3 halaman SPA & ikon SVG | `#view-home`, `#view-rute` (`#searchOrigin`, `#searchDest`), `#view-penjelasan`, `#surabayaMap3d`, `#simVideoCanvas` |
+| `styles.css` | Warna tema, dropdown saran & 3D | `.search-suggest-list`, `.stop-pill-marker`, `.node-dot-marker`, `.dest-stop-item` |
+| `app.js` | Pencarian lokasi, peta 2D/3D & simulasi | `searchLocations()`, `attachSearchInput()`, `ensurePlaceInGraph()`, `moveDestination()`, `calculateAndRender()`, `initMap()`, `drawVideoFrame()` |
 
 ---
 
