@@ -13,7 +13,6 @@
 (() => {
   const {
     buatGrafAwal,
-    sambungTitikBaru,
     daftarSisiUnik,
     hitungJarakKm,
     dijkstra,
@@ -22,6 +21,9 @@
     ruteSesuaiUrutan,
     ruteOtomatisGreedy,
   } = window.Routing;
+
+  const WARNA_RUAS = ["#2D6A4F", "#B54132", "#2A6F97", "#C88A1E", "#7B4B94", "#1D7874"];
+  const BATAS_SURABAYA = [[112.665, -7.390], [112.808, -7.194]];
 
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -76,13 +78,14 @@
       ambilSimpul("Pakuwon Mall"),
     ],
     mode: "urutan",
-    is3d: true,
+    is3d: false,
+    kunciPeta: true,
     orbit: false,
     sedangPilihAwal: false,
-    pinKe: 1,
     peta: null,
     petaSiap: false,
     markers: [],
+    weightMarkers: [],
     hasilAktif: null,
     sim: { progres: 0, jalan: false, rafId: null, lastTs: 0, kurir: null },
     graphDipilih: "Tunjungan Plaza",
@@ -158,8 +161,40 @@
   }
 
   // --------------------------------------------------------------------------
-  // 3. PETA MAPLIBRE 2D/3D + JARINGAN JALAN + SIMULASI KURIR
+  // 3. PETA MAPLIBRE POSISI TETAP (FIXED POSITION) + JARINGAN JALAN + SIMULASI
   // --------------------------------------------------------------------------
+  function pesanModePeta() {
+    if (state.sedangPilihAwal) return "Mode Ganti Awal: Klik salah satu lingkaran lokasi pada peta.";
+    return state.kunciPeta
+      ? "Posisi peta terkunci (Fixed). Klik lingkaran lokasi pada peta untuk menambah atau menghapus tujuan."
+      : "Peta bebas digeser/zoom. Klik lingkaran lokasi untuk memilih atau membatalkan tujuan.";
+  }
+
+  function terapkanKunciPeta(terkunci) {
+    if (!state.peta) return;
+    const aksi = terkunci ? "disable" : "enable";
+    ["dragPan", "scrollZoom", "doubleClickZoom", "boxZoom", "dragRotate", "touchZoomRotate", "keyboard"].forEach((h) => {
+      state.peta[h]?.[aksi]();
+    });
+  }
+
+  function gambarBobotSisiPeta() {
+    state.weightMarkers.forEach((m) => m.remove());
+    if (!state.peta) return;
+    state.weightMarkers = daftarSisiUnik(state.graf).map((e) => {
+      const a = state.graf.nodes.get(e.dari);
+      const b = state.graf.nodes.get(e.ke);
+      const el = document.createElement("div");
+      el.className = "map-weight-pill";
+      el.textContent = String(e.jarakKm);
+      const m = new maplibregl.Marker({ element: el, anchor: "center" })
+        .setLngLat([(a.lng + b.lng) / 2, (a.lat + b.lat) / 2])
+        .addTo(state.peta);
+      m.getElement().style.zIndex = "1";
+      return m;
+    });
+  }
+
   function initPeta() {
     const styleBase = {
       version: 8,
@@ -180,17 +215,17 @@
         { id: "basemap", type: "raster", source: "basemap", paint: { "raster-saturation": -0.25 } },
         {
           id: "corridors-line", type: "line", source: "corridors",
-          paint: { "line-color": "#4D5A36", "line-width": 2, "line-opacity": 0.42, "line-dasharray": [2, 2] },
+          paint: { "line-color": "#3C462E", "line-width": 2.6, "line-opacity": 0.72 },
         },
         {
           id: "rute-glow", type: "line", source: "rute",
           layout: { "line-join": "round", "line-cap": "round" },
-          paint: { "line-color": "#FFFDF5", "line-width": 9, "line-opacity": 0.85 },
+          paint: { "line-color": "#FFFDF5", "line-width": 9, "line-opacity": 0.88 },
         },
         {
           id: "rute-line", type: "line", source: "rute",
           layout: { "line-join": "round", "line-cap": "round" },
-          paint: { "line-color": "#2D6A4F", "line-width": 4.5 },
+          paint: { "line-color": ["coalesce", ["get", "color"], "#2D6A4F"], "line-width": 5.5 },
         },
         {
           id: "rute-progres-line", type: "line", source: "ruteProgres",
@@ -211,42 +246,42 @@
     const peta = new maplibregl.Map({
       container: "peta",
       style: styleBase,
-      center: [112.742, -7.292],
+      center: [112.740, -7.292],
       zoom: 11.4,
-      pitch: 46,
-      bearing: -12,
+      pitch: 0,
+      bearing: 0,
       antialias: true,
     });
     peta.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "bottom-right");
 
     peta.on("load", () => {
       state.petaSiap = true;
+      peta.fitBounds(BATAS_SURABAYA, { padding: { top: 44, bottom: 54, left: 56, right: 56 }, duration: 0 });
+      terapkanKunciPeta(state.kunciPeta);
+      gambarBobotSisiPeta();
       perbaruiSemua();
-    });
-
-    peta.on("click", (e) => {
-      const klik = { lat: Number(e.lngLat.lat.toFixed(5)), lng: Number(e.lngLat.lng.toFixed(5)) };
-      const terdekat = Array.from(state.graf.nodes.values()).find((t) => hitungJarakKm(klik, t) <= 0.65);
-      const titik = terdekat ? { ...terdekat } : { nama: `Titik Peta #${state.pinKe++}`, lat: klik.lat, lng: klik.lng };
-      tambahTitikDariPeta(titik);
     });
 
     state.peta = peta;
   }
 
-  function tambahTitikDariPeta(titik) {
-    sambungTitikBaru(state.graf, titik);
-    sinkronDropdownGraf();
+  function pilihSimpulTetap(nama, modeToggle = true) {
+    const node = state.graf.nodes.get(nama);
+    if (!node) return;
 
     if (state.sedangPilihAwal) {
-      state.awal = { ...state.graf.nodes.get(titik.nama) };
+      state.awal = { ...node };
+      state.tujuan = state.tujuan.filter((t) => t.nama !== nama);
       state.sedangPilihAwal = false;
       $("btnPilihAwal").classList.remove("active");
-      $("infoPeta").textContent = "Mode: Klik peta untuk menambah titik tujuan.";
-    } else if (!state.awal) {
-      state.awal = { ...state.graf.nodes.get(titik.nama) };
-    } else if (state.awal.nama !== titik.nama && !state.tujuan.some((t) => t.nama === titik.nama)) {
-      state.tujuan.push({ ...state.graf.nodes.get(titik.nama) });
+      $("infoPeta").textContent = pesanModePeta();
+    } else if (state.awal?.nama === nama) {
+      $("infoPeta").textContent = `${nama} adalah Titik Awal (A). Klik 'Ganti Awal' untuk memindahkannya.`;
+      return;
+    } else {
+      const idx = state.tujuan.findIndex((t) => t.nama === nama);
+      if (idx >= 0 && modeToggle) state.tujuan.splice(idx, 1);
+      else if (idx < 0) state.tujuan.push({ ...node });
     }
     perbaruiSemua();
   }
@@ -267,7 +302,7 @@
   }
 
   // --------------------------------------------------------------------------
-  // 4. PENCARIAN LOKASI OTOMATIS (LOKAL + ARCGIS GEOCODING API)
+  // 4. PENCARIAN LOKASI TETAP (12 SIMPUL SURABAYA)
   // --------------------------------------------------------------------------
   function daftarLokal(q) {
     const semua = Array.from(state.graf.nodes.values()).map((n) => ({
@@ -280,52 +315,17 @@
     return cocok.slice(0, 6);
   }
 
-  async function cariLokasi(query, signal) {
-    const q = (query || "").trim().toLowerCase();
-    const lokal = daftarLokal(q);
-    if (q.length < 2) return lokal;
-
-    let hasilOnline = [];
-    try {
-      const url = `https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=${encodeURIComponent(query + " Surabaya")}&location=112.74,-7.28&searchExtent=112.50,-7.48,112.90,-7.12&outFields=PlaceName,Place_addr&maxLocations=5&f=json`;
-      const res = await fetch(url, { signal });
-      if (res.ok) {
-        const data = await res.json();
-        hasilOnline = (data.candidates || [])
-          .filter((c) => c.location && c.address)
-          .map((c) => ({
-            nama: (c.attributes?.PlaceName || c.address.split(",")[0]).trim(),
-            lat: c.location.y,
-            lng: c.location.x,
-            ket: c.attributes?.Place_addr || c.address,
-          }));
-      }
-    } catch {}
-
-    const unik = [];
-    const seen = new Set();
-    for (const item of [...lokal, ...hasilOnline]) {
-      const k = item.nama.toLowerCase();
-      if (!seen.has(k)) { seen.add(k); unik.push(item); }
-      if (unik.length >= 6) break;
-    }
-    return unik;
-  }
-
   function pasangPencarian() {
     const input = $("inputCari");
     const listEl = $("hasilCari");
     let items = [];
     let aktifIdx = -1;
-    let timer = null;
-    let ctrl = null;
 
     const tutup = () => { listEl.hidden = true; input.setAttribute("aria-expanded", "false"); aktifIdx = -1; };
     const pilih = (item) => {
       tutup();
       input.value = "";
-      tambahTitikDariPeta({ nama: item.nama, lat: item.lat, lng: item.lng });
-      state.peta?.flyTo({ center: [item.lng, item.lat], duration: 650 });
+      pilihSimpulTetap(item.nama, false);
     };
 
     const gambarSaran = (daftar) => {
@@ -341,19 +341,7 @@
       listEl.querySelectorAll(".suggest-btn").forEach((b) => b.addEventListener("click", () => pilih(items[Number(b.dataset.i)])));
     };
 
-    const jalankanCari = () => {
-      clearTimeout(timer);
-      if (ctrl) ctrl.abort();
-      const q = input.value.trim().toLowerCase();
-      gambarSaran(daftarLokal(q));
-      if (q.length >= 2) {
-        timer = setTimeout(async () => {
-          ctrl = new AbortController();
-          const gabungan = await cariLokasi(input.value, ctrl.signal);
-          if (document.activeElement === input) gambarSaran(gabungan);
-        }, 240);
-      }
-    };
+    const jalankanCari = () => gambarSaran(daftarLokal(input.value.trim().toLowerCase()));
 
     input.addEventListener("focus", jalankanCari);
     input.addEventListener("input", jalankanCari);
@@ -422,7 +410,7 @@
       const ruasHtml = aktif.ruas.map((r, i) => `
         <li class="ruas-item" data-ruas-idx="${i}">
           <div>
-            <strong>Ruas ${i + 1}:</strong> ${esc(r.dari.nama)} &rarr; ${esc(r.ke.nama)}
+            <i class="ruas-dot" style="background:${WARNA_RUAS[i % WARNA_RUAS.length]}" aria-hidden="true"></i><strong>Ruas ${i + 1}:</strong> ${esc(r.dari.nama)} &rarr; ${esc(r.ke.nama)}
             <span class="ruas-lewat">Lewat: ${r.lewat.map(esc).join(" -> ")}</span>
           </div>
           <span class="ruas-km">${r.jarakKm} km</span>
@@ -451,20 +439,47 @@
       });
       state.peta.getSource("corridors").setData({ type: "FeatureCollection", features: koridorFeatures });
 
-      state.peta.getSource("rute").setData({
-        type: "FeatureCollection",
-        features: aktif.koordinat.length > 1 ? [{ type: "Feature", geometry: { type: "LineString", coordinates: aktif.koordinat } }] : [],
-      });
+      const ruteFeatures = aktif.ruas.map((r, i) => ({
+        type: "Feature",
+        properties: { color: WARNA_RUAS[i % WARNA_RUAS.length] },
+        geometry: {
+          type: "LineString",
+          coordinates: r.lewat.map((nama) => {
+            const n = state.graf.nodes.get(nama);
+            return [n.lng, n.lat];
+          }),
+        },
+      }));
+      state.peta.getSource("rute").setData({ type: "FeatureCollection", features: ruteFeatures });
 
       const titikPin = aktif.urutan.length ? aktif.urutan : (state.awal ? [state.awal, ...state.tujuan] : []);
-      state.peta.getSource("pilar3d").setData(buatPilar3D(titikPin));
+      state.peta.getSource("pilar3d").setData(
+        state.is3d ? buatPilar3D(titikPin) : { type: "FeatureCollection", features: [] }
+      );
+
+      const urutanMap = new Map();
+      titikPin.forEach((t, idx) => urutanMap.set(t.nama, idx));
 
       state.markers.forEach((m) => m.remove());
-      state.markers = titikPin.map((t, idx) => {
-        const el = document.createElement("div");
-        el.className = `stop-pill ${idx === 0 ? "awal" : "tujuan"}`;
-        el.innerHTML = `<span>${idx === 0 ? "A" : idx}</span><span>${esc(t.nama)}</span>`;
-        return new maplibregl.Marker({ element: el, anchor: "bottom" }).setLngLat([t.lng, t.lat]).addTo(state.peta);
+      state.markers = Array.from(state.graf.nodes.values()).map((n) => {
+        const idx = urutanMap.get(n.nama);
+        const isOrigin = idx === 0;
+        const isDest = typeof idx === "number" && idx > 0;
+        const badgeText = isOrigin ? "A" : isDest ? String(idx) : "";
+        const el = document.createElement("button");
+        el.type = "button";
+        el.className = `map-node-wrap${isOrigin ? " is-origin" : isDest ? " is-dest" : ""}`;
+        el.setAttribute("aria-label", `${n.nama}${isOrigin ? " (Titik Awal A)" : isDest ? ` (Tujuan ${idx})` : " (Lokasi Tetap)"}`);
+        el.innerHTML = `<span class="map-node-dot">${badgeText}</span><span class="map-node-name">${esc(n.nama)}</span>`;
+        el.addEventListener("click", (e) => {
+          e.stopPropagation();
+          pilihSimpulTetap(n.nama, true);
+        });
+        const marker = new maplibregl.Marker({ element: el, anchor: "center" })
+          .setLngLat([n.lng, n.lat])
+          .addTo(state.peta);
+        marker.getElement().style.zIndex = isOrigin || isDest ? "4" : "2";
+        return marker;
       });
     }
 
@@ -843,13 +858,27 @@
       });
     });
 
-    // Tombol kontrol titik
+    // Tombol kontrol titik & kunci posisi peta
     $("btnPilihAwal").addEventListener("click", () => {
       state.sedangPilihAwal = !state.sedangPilihAwal;
       $("btnPilihAwal").classList.toggle("active", state.sedangPilihAwal);
-      $("infoPeta").textContent = state.sedangPilihAwal
-        ? "Mode Ganti Awal: Klik pin atau lokasi mana saja di peta."
-        : "Mode: Klik peta untuk menambah titik tujuan.";
+      $("infoPeta").textContent = pesanModePeta();
+    });
+
+    $("btnKunciPeta").addEventListener("click", () => {
+      state.kunciPeta = !state.kunciPeta;
+      $("btnKunciPeta").setAttribute("aria-pressed", String(state.kunciPeta));
+      $("btnKunciPeta").classList.toggle("active", state.kunciPeta);
+      $("infoPeta").textContent = pesanModePeta();
+      terapkanKunciPeta(state.kunciPeta);
+      if (state.kunciPeta && state.peta) {
+        state.peta.fitBounds(BATAS_SURABAYA, {
+          padding: { top: 44, bottom: 54, left: 56, right: 56 },
+          pitch: state.is3d ? 46 : 0,
+          bearing: 0,
+          duration: 450,
+        });
+      }
     });
 
     $("btnReset").addEventListener("click", () => {
@@ -865,7 +894,13 @@
       state.is3d = !state.is3d;
       $("btn3D").setAttribute("aria-pressed", String(state.is3d));
       $("btn3D").classList.toggle("active", state.is3d);
-      state.peta?.easeTo({ pitch: state.is3d ? 46 : 0, duration: 500 });
+      const titikPin = state.hasilAktif?.urutan.length ? state.hasilAktif.urutan : (state.awal ? [state.awal, ...state.tujuan] : []);
+      if (state.peta && state.petaSiap) {
+        state.peta.getSource("pilar3d").setData(
+          state.is3d ? buatPilar3D(titikPin) : { type: "FeatureCollection", features: [] }
+        );
+        state.peta.easeTo({ pitch: state.is3d ? 46 : 0, duration: 500 });
+      }
     });
 
     $("btnOrbit").addEventListener("click", () => {

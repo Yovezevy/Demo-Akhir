@@ -198,6 +198,50 @@ input[type="search"], .select-input {
 .stop-pill.tujuan { background: #B54132; }
 .stop-pill span:first-child { width: 19px; height: 19px; border-radius: 50%; background: rgba(255,255,255,0.22); font: 700 10px var(--font-mono); display: grid; place-items: center; }
 
+/* Lokasi Tetap, Bobot Jalan & Legenda Peta */
+.map-legend { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; font-size: 11.5px; color: var(--text-muted); align-items: center; }
+.legend-item { display: inline-flex; align-items: center; gap: 5px; }
+.swatch { width: 12px; height: 12px; border-radius: 50%; border: 2px solid #242A1D; display: inline-block; flex-shrink: 0; }
+.swatch-origin { background: var(--origin); }
+.swatch-dest { background: var(--dest); }
+.swatch-node { background: #FFFDF5; }
+.swatch-weight { padding: 0 5px; border-radius: 4px; border: 1px solid var(--border-hi); background: var(--surface); color: var(--text); font: 600 10px var(--font-mono); }
+
+.map-node-wrap {
+  width: 26px; height: 26px;
+  display: grid; place-items: center;
+  cursor: pointer; background: none; border: none; padding: 0;
+}
+.map-node-dot {
+  width: 26px; height: 26px; border-radius: 50%;
+  background: #FFFDF5; border: 2.5px solid #242A1D; color: #242A1D;
+  font: 700 11px var(--font-mono); display: grid; place-items: center;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.32); transition: transform 0.14s ease;
+}
+.map-node-wrap:hover .map-node-dot { transform: scale(1.12); }
+.map-node-wrap.is-origin .map-node-dot {
+  background: #2D6A4F; color: #FFFDF5; border-color: #FFFDF5;
+  box-shadow: 0 0 0 2px #2D6A4F, 0 3px 8px rgba(0,0,0,0.38);
+}
+.map-node-wrap.is-dest .map-node-dot {
+  background: #B54132; color: #FFFDF5; border-color: #FFFDF5;
+  box-shadow: 0 0 0 2px #B54132, 0 3px 8px rgba(0,0,0,0.38);
+}
+.map-node-name {
+  position: absolute; top: calc(100% + 3px); left: 50%; transform: translateX(-50%);
+  padding: 1px 6px; border-radius: 5px;
+  background: rgba(255, 253, 245, 0.92); color: #242A1D;
+  border: 1px solid rgba(36, 42, 29, 0.25); font: 600 10.5px var(--font-sans);
+  white-space: nowrap; pointer-events: none; box-shadow: 0 1px 3px rgba(0,0,0,0.18);
+}
+.map-weight-pill {
+  padding: 1px 5px; border-radius: 4px;
+  background: rgba(255, 253, 245, 0.94); color: #242A1D;
+  border: 1px solid #89986D; font: 700 10px var(--font-mono);
+  line-height: 1.2; pointer-events: none; box-shadow: 0 1px 3px rgba(0,0,0,0.18);
+}
+.ruas-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; margin-right: 5px; vertical-align: middle; }
+
 /* Tab Graph, Tree, & Dijkstra */
 .viz-sidebar { gap: 12px; }
 .stat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }

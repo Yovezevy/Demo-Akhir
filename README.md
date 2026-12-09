@@ -6,8 +6,8 @@
 
 ## Pratinjau Aplikasi & Simulasi
 
-### 1. Tab Simulasi Navigasi (Peta Visual 3D, Pencarian Lokasi & Kurir Interaktif)
-Pengguna memilih **1 Titik Awal (`A`)** dan **beberapa Titik Tujuan (`1, 2, 3, ...`)** melalui pencarian lokasi (`#inputCari`) atau klik langsung pada peta 3D. Setiap rute melewati koridor **Graf Jalan Surabaya** menggunakan `dijkstra()`, sehingga tampilan rincian ruas juga mencantumkan daftar simpul yang dilewati (`Lewat: ...`) beserta kontrol simulasi kurir (`#btnSimPlay`, `#simSlider`).
+### 1. Tab Simulasi Navigasi (Peta Posisi Tetap, Klik Simpul & Kurir Interaktif)
+Pada mode **Posisi Tetap** (`#btnKunciPeta`), seluruh **12 simpul lokasi Surabaya** (`.map-node-wrap`) dan **22 angka bobot jarak ruas jalan** (`.map-weight-pill`) tampil sekaligus di atas peta 2D datar yang kameranya terkunci agar mudah didemokan dan dibaca sekilas. Pengguna cukup mengklik lingkaran simpul langsung di peta untuk menetapkan **Titik Awal (`A`)** atau memilih/membatalkan **Titik Tujuan (`1, 2, 3, ...`)**, dilengkapi garis rute berwarna unik per ruas (`WARNA_RUAS`), daftar simpul yang dilewati (`Lewat: ...`), toggle **Visual 3D**, serta kontrol simulasi kurir (`#btnSimPlay`, `#simSlider`).
 
 ![Tampilan Aplikasi Navigasi Multi-Tujuan 3D SuroboyoRoute](docs/preview-aplikasi.png)
 
@@ -26,7 +26,8 @@ Selain peta 3D, pengguna dapat mengeksplorasi struktur data graf yang sama melal
 
 | Aspek / Modul | Implementasi pada SuroboyoRoute |
 | :--- | :--- |
-| **Multi-Tujuan (`1` Awal + `>1` Tujuan)** | Menetapkan **1 Titik Awal (`A`)** melalui `#btnPilihAwal`, lalu menambah **Titik Tujuan** via pencarian `#inputCari` atau klik peta. Setiap titik baru otomatis tersambung ke 2 simpul graf terdekat oleh `sambungTitikBaru()`. |
+| **Multi-Tujuan (`1` Awal + `>1` Tujuan)** | Menetapkan **1 Titik Awal (`A`)** melalui `#btnPilihAwal`, lalu mengklik langsung salah satu dari **12 lingkaran simpul tetap** di peta (`.map-node-wrap`) atau mencari lewat `#inputCari` untuk memilih maupun membatalkan **Titik Tujuan**. |
+| **Mode Posisi Tetap (`#btnKunciPeta`)** | Mengunci *pan*, *zoom*, dan rotasi kamera peta (`terapkanKunciPeta()`) agar ke-12 simpul dan 22 bobot jarak tetap stabil di layar; tombol **Posisi Tetap** dapat dibuka sewaktu-waktu bila ingin menggeser peta atau memiringkan ke **Visual 3D**. |
 | **Cara 1 — Sesuai Urutan** | `ruteSesuaiUrutan()` mengunjungi titik persis sesuai urutan daftar pengguna (`A -> 1 -> 2 -> 3 ...`), dan jarak tiap ruasnya dihitung lewat `dijkstra()`. |
 | **Cara 2 — Otomatis (Greedy Algorithm)** | `ruteOtomatisGreedy()` mengabaikan urutan input pengguna: dari posisi saat ini, aplikasi selalu mencari tujuan belum dikunjungi yang memiliki total jarak `dijkstra()` terpendek terlebih dulu hingga seluruh tujuan selesai. |
 | **Tab Graph** | Menampilkan diagram SVG **Undirected Weighted Graph** (`12` simpul awal & `22` ruas jalan Surabaya dalam `km`), menyorot jalur aktif, serta menampilkan *Adjacency List* saat simpul diklik. |
@@ -66,10 +67,10 @@ flowchart TD
 
 | File | Ukuran | Fungsi & Isi Utama |
 | :--- | :---: | :--- |
-| [routing.js](routing.js) | **383 baris** | `SIMPUL_AWAL` (`12` simpul), `SISI_AWAL` (`22` sisi), `buatGrafAwal()`, `sambungTitikBaru()`, `dijkstra()` (beserta rekaman `langkah[]`), `buatTreeSPT()`, `buatTreeMST()`, `ruteSesuaiUrutan()`, dan `ruteOtomatisGreedy()`. |
-| [index.html](index.html) | **338 baris** | Header navigasi 4 tab aksesibel (`focusgroup="tablist nomemory"`, `aria-selected`, `role="tabpanel"`), panel **Simulasi navigasi**, panel **Graph**, panel **Tree**, dan panel **Dijkstra** dengan ikon SVG tipis (tanpa emoji). |
-| [styles.css](styles.css) | **257 baris** | Palet `#F6F0D7` (krem), `#C5D89D` (sage), `#9CAB84` (olive), `#89986D`, dukungan mode Terang/Gelap `light-dark()`, gaya tab underline, tabel `dist[]`, dan diagram SVG. |
-| [app.js](app.js) | **933 baris** | Kontrol tab, MapLibre 2D/3D + jaringan koridor graf, pencarian lokasi (lokal + ArcGIS Geocoding), simulasi kurir interaktif, renderer SVG `#svgGraph`, `#svgTree`, serta step player `#svgDijkstra`. |
+| [routing.js](routing.js) | **383 baris** | `SIMPUL_AWAL` (`12` simpul), `SISI_AWAL` (`22` sisi), `buatGrafAwal()`, `dijkstra()` (beserta rekaman `langkah[]`), `buatTreeSPT()`, `buatTreeMST()`, `ruteSesuaiUrutan()`, dan `ruteOtomatisGreedy()`. |
+| [index.html](index.html) | **352 baris** | Header navigasi 4 tab aksesibel (`focusgroup="tablist nomemory"`, `aria-selected`, `role="tabpanel"`), kontrol **Posisi Tetap** (`#btnKunciPeta`), legenda peta (`.map-legend`), serta panel **Graph**, **Tree**, dan **Dijkstra**. |
+| [styles.css](styles.css) | **301 baris** | Palet `#F6F0D7` (krem), `#C5D89D` (sage), `#9CAB84` (olive), `#89986D`, dukungan `light-dark()`, gaya simpul tetap peta (`.map-node-wrap`, `.map-weight-pill`), tabel `dist[]`, dan diagram SVG. |
+| [app.js](app.js) | **968 baris** | Kontrol tab, MapLibre 2D/3D **Posisi Tetap** (`BATAS_SURABAYA`, `terapkanKunciPeta()`, `gambarBobotSisiPeta()`, `pilihSimpulTetap()`, rute multi-warna `WARNA_RUAS`), pencarian 12 simpul tetap, simulasi kurir, serta renderer `#svgGraph`, `#svgTree`, dan `#svgDijkstra`. |
 
 ---
 
