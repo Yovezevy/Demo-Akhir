@@ -1,30 +1,45 @@
 # SuroboyoRoute — Aplikasi Navigasi Multi-Tujuan 3D (Sesuai Urutan vs Greedy)
 
-**SuroboyoRoute** adalah aplikasi web navigasi **multi-tujuan** (*multi-stop*, mirip **Grab / Gojek**) yang dibuat sederhana dan bersih dalam **4 file inti** (`index.html`, `styles.css`, `routing.js`, `app.js`) agar mudah dipelajari dan dijelaskan baris demi baris saat presentasi.
-
-Pengguna dapat menentukan **1 Titik Awal (`A`)** dan **banyak Titik Tujuan (`1, 2, 3, ...`)** melalui kotak pencarian lokasi maupun klik langsung di peta, lalu membandingkan rute **1. Sesuai Urutan** dengan **2. Otomatis (Greedy Algorithm)** di atas peta **Visual 3D**.
+**SuroboyoRoute** adalah aplikasi web navigasi **multi-tujuan** (*multi-stop routing*, mirip fitur multi-tujuan pada **Grab / Gojek**) untuk wilayah Kota Surabaya. Proyek ini dibangun dalam **4 file kode yang ringkas dan mudah dijelaskan** (`index.html`, `styles.css`, `routing.js`, `app.js`) dengan tetap menghadirkan peta asli **Visual 3D**, pencarian lokasi otomatis, serta perbandingan langsung metode **Sesuai Urutan** dan **Otomatis (Greedy Algorithm)**.
 
 ---
 
-## Pratinjau Aplikasi
+## Pratinjau Aplikasi & Simulasi Animasi
+
+### 1. Tampilan Utama Aplikasi (Peta Visual 3D + Pencarian Lokasi)
+Pengguna dapat memilih **1 Titik Awal (`A`)** dan **lebih dari 1 Titik Tujuan (`1, 2, 3, ...`)** melalui kotak pencarian lokasi (`#inputCari`) atau klik langsung pada peta 3D, lengkap dengan garis rute bercahaya, pilar gedung 3D, urutan kunjungan, serta jarak tiap ruas dan jarak total.
 
 ![Tampilan Aplikasi Navigasi Multi-Tujuan 3D SuroboyoRoute](docs/preview-aplikasi.png)
 
+### 2. Simulasi Perbandingan: `Sesuai Urutan` vs `Otomatis (Greedy)`
+Animasi berikut memperlihatkan bagaimana rute **Otomatis (Greedy)** menyelesaikan kunjungan ke `Stasiun Gubeng` (`1.71 km`) → `ITS Sukolilo` (`4.80 km`) → `Bandara Juanda` (`10.49 km`) dalam total **17.00 km**, jauh lebih singkat dibandingkan **Sesuai Urutan** yang menempuh **31.36 km** (**hemat 14.36 km**).
+
+![Simulasi Perbandingan Sesuai Urutan vs Otomatis Greedy](docs/simulasi-demo.gif)
+
 ---
 
-## Fitur Sesuai Ketentuan Tugas
+## Pemenuhan Ketentuan & Fitur Wajib
 
-| Ketentuan | Implementasi di SuroboyoRoute |
+| Aspek Tugas | Implementasi pada SuroboyoRoute |
 | :--- | :--- |
-| **Multi-Tujuan (`1` Awal + `>1` Tujuan)** | Pengguna memilih 1 Titik Awal (`A`) dan menambahkan banyak Titik Tujuan lewat **kotak pencarian lokasi** (`#inputCari`, terhubung ke ArcGIS/Photon Geocoding + daftar tempat Surabaya) atau **klik langsung di peta**. Urutan tujuan juga dapat diubah naik/turun atau dihapus. |
-| **Cara 1 — Sesuai Urutan** | Fungsi `ruteSesuaiUrutan()` mengunjungi tujuan persis mengikuti urutan yang dimasukkan pengguna (`Awal -> Tujuan 1 -> Tujuan 2 -> ...`). |
-| **Cara 2 — Otomatis (Greedy Algorithm)** | Fungsi `ruteOtomatisGreedy()` mengabaikan urutan input pengguna. Dari posisi saat ini, aplikasi selalu mencari tujuan yang paling dekat lebih dulu lewat `hitungJarakKm()`, berpindah ke titik tersebut, dan mengulanginya hingga seluruh tujuan selesai dikunjungi. |
-| **Output Wajib Kedua Cara** | Menampilkan **garis rute di peta** + badge urutan (`A, 1, 2, 3...`), **urutan kunjungan titik tujuan**, serta **jarak tiap ruas dan jarak total (km)**. |
-| **Kreasi Visual 3D** | Menggunakan **MapLibre GL JS (WebGL 3D)** dengan peta asli Esri yang dimiringkan (`58°`), pilar 3D (`fill-extrusion`) di setiap titik lokasi, rute bercahaya, toggle **Mode 3D / Mode 2D**, dan tombol **Putar 360°**. |
+| **Multi-Tujuan (`1` Awal + `>1` Tujuan)** | Pengguna dapat menetapkan **1 Titik Awal (`A`)** lewat `#btnSetAwal` (Ganti Awal di Peta) atau klik pertama setelah `Reset Semua`, lalu menambahkan beberapa **Titik Tujuan** lewat pencarian `#inputCari` atau klik area mana pun di peta. Urutan daftar tujuan (`#daftarTujuan`) dapat digeser naik/turun atau dihapus satuan. |
+| **Cara 1 — Sesuai Urutan** | `ruteSesuaiUrutan()` mengunjungi setiap tujuan persis sesuai urutan daftar yang dimasukkan pengguna (`A -> 1 -> 2 -> 3 ...`). |
+| **Cara 2 — Otomatis (Greedy Algorithm)** | `ruteOtomatisGreedy()` mengabaikan urutan input pengguna. Dari posisi saat ini, sistem selalu mencari titik tujuan terdekat lebih dulu lewat `hitungJarakKm()`, berpindah ke titik tersebut, dan mengulanginya hingga semua tujuan selesai dikunjungi. |
+| **Output untuk Kedua Cara** | Menampilkan **garis rute di peta** + badge bernomor (`A, 1, 2, 3...`), **urutan kunjungan titik tujuan**, serta **rincian jarak tiap ruas dan jarak total (km)**. |
+| **Kreasi Visual 3D** | Menggunakan **MapLibre GL JS v4.7.1 (WebGL 3D)** di atas peta jalan Esri pada kemiringan `58°`, dilengkapi pilar 3D (`fill-extrusion`) per titik lokasi, toggle **Mode 3D / Mode 2D**, dan tombol **Putar 360°**. |
 
 ---
 
-## Diagram Alur Algoritma (`Mermaid Flowchart`)
+## Stack Teknologi
+
+- **HTML5 & CSS3**: Antarmuka satu halaman dengan palet `#F6F0D7` (krem), `#C5D89D` (sage), `#9CAB84` (olive), `#89986D`, font Google (*Fraunces*, *Outfit*, *JetBrains Mono*), ikon SVG tipis (tanpa emoji), serta dukungan mode Terang/Gelap otomatis melalui fungsi CSS `light-dark()`.
+- **Vanilla JavaScript (ES6+)**: Seluruh logika algoritma dan interaksi DOM ditulis murni tanpa framework berat supaya mudah dibedah saat demo.
+- **MapLibre GL JS v4.7.1 + Esri World Street Map**: Library pemetaan WebGL 2D/3D gratis tanpa kebutuhan API key.
+- **ArcGIS World Geocoding REST API (+ Photon API Fallback)**: Mengubah ketikan nama tempat/alamat di Surabaya menjadi koordinat GPS (`lat`, `lng`) secara langsung, dipadukan dengan daftar tempat populer lokal `TEMPAT_POPULER`.
+
+---
+
+## Penjelasan Algoritma & Diagram Alur
 
 ```mermaid
 flowchart TD
@@ -43,49 +58,75 @@ flowchart TD
     Cek -->|"Tidak"| Tampil
 ```
 
+### 1. Perhitungan Jarak GPS (`hitungJarakKm` — Formula Haversine)
+Karena titik lokasi berupa koordinat lintang (`lat`) dan bujur (`lng`) di permukaan bumi yang melengkung (dengan jari-jari rata-rata bumi `6371 km`), jarak antar dua titik dihitung menggunakan **Formula Haversine**:
+
+```javascript
+function hitungJarakKm(titikA, titikB) {
+  const rad = (derajat) => (derajat * Math.PI) / 180;
+  const dLat = rad(titikB.lat - titikA.lat);
+  const dLng = rad(titikB.lng - titikA.lng);
+
+  const h =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(rad(titikA.lat)) * Math.cos(rad(titikB.lat)) * Math.sin(dLng / 2) ** 2;
+
+  return Number((6371 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h))).toFixed(2));
+}
+```
+
+### 2. Perbandingan Kedua Metode
+- **Cara 1 — `ruteSesuaiUrutan(awal, daftarTujuan)` (`O(n)`)**: Melakukan 1 kali iterasi berurutan sepanjang array `[awal, ...daftarTujuan]` dan menjumlahkan jarak tiap ruasnya. Cocok saat urutan kunjungan bersifat wajib/mengikat.
+- **Cara 2 — `ruteOtomatisGreedy(awal, daftarTujuan)` (`O(n^2)`)**: Menggunakan strategi *Greedy Nearest Neighbor* — pada setiap langkah selalu memilih tujuan tersisa yang jaraknya paling kecil dari posisi saat ini (`sisa.splice(idxTerdekat, 1)`). Sangat cepat dihitung secara *real-time* di browser dan efektif memangkas jarak total, dengan catatan tetap merupakan pendekatan heuristik lokal (tidak mencoba semua permutasi faktorial seperti *exact TSP*).
+
 ---
 
-## Contoh Studi Kasus & Rincian Perhitungan
+## Studi Kasus & Rincian Perhitungan
 
-Misalkan pengguna berangkat dari **`Tunjungan Plaza` (`A`)** menuju 3 tujuan yang dimasukkan berurutan:
-1. `Bandara Juanda`
-2. `Stasiun Gubeng`
-3. `ITS Sukolilo`
+### Kasus 1 — Default Demo (`Tunjungan Plaza` → `Bandara Juanda`, `Stasiun Gubeng`, `ITS Sukolilo`)
 
-| Cara Menjalankan | Urutan Kunjungan | Jarak Tiap Ruas (`hitungJarakKm`) | Jarak Total |
+| Cara Menjalankan | Urutan Kunjungan Aktual | Rincian Jarak Tiap Ruas | Jarak Total |
 | :--- | :--- | :--- | :--- |
-| **1. Sesuai Urutan** | `A. Tunjungan Plaza` → `1. Bandara Juanda` → `2. Stasiun Gubeng` → `3. ITS Sukolilo` | Ruas 1 (`13.72 km`) + Ruas 2 (`12.84 km`) + Ruas 3 (`4.8 km`) | **31.36 km** |
-| **2. Otomatis (Greedy)** | `A. Tunjungan Plaza` → `1. Stasiun Gubeng` → `2. ITS Sukolilo` → `3. Bandara Juanda` | Ruas 1 (`1.71 km`) + Ruas 2 (`4.8 km`) + Ruas 3 (`10.49 km`) | **17 km** |
+| **1. Sesuai Urutan** | `A. Tunjungan Plaza` → `1. Bandara Juanda` → `2. Stasiun Gubeng` → `3. ITS Sukolilo` | **Ruas 1**: `13.72 km` • **Ruas 2**: `12.84 km` • **Ruas 3**: `4.8 km` | **31.36 km** |
+| **2. Otomatis (Greedy)** | `A. Tunjungan Plaza` → `1. Stasiun Gubeng` → `2. ITS Sukolilo` → `3. Bandara Juanda` | **Ruas 1**: `1.71 km` • **Ruas 2**: `4.8 km` • **Ruas 3**: `10.49 km` | **17 km** |
 
-> Dengan **Otomatis (Greedy Algorithm)**, aplikasi menyinggahi lokasi terdekat lebih dulu (`Stasiun Gubeng` `1.71 km` → `ITS Sukolilo` `4.8 km` → `Bandara Juanda` `10.49 km`) sehingga **menghemat 14.36 km** dibanding urutan awal.
+> Hasil: **Otomatis (Greedy)** menyinggahi lokasi di tengah & timur dulu sebelum menuju selatan (`Bandara Juanda`), sehingga **menghemat 14.36 km**.
+
+### Kasus 2 — Tambah Tujuan dari Pencarian & Klik Peta (`+ Pakuwon Mall`, `+ Titik Peta #1`)
+Ketika pengguna mengetik `Pakuwon Mall` di kotak pencarian lalu mengklik 1 titik tambahan di peta barat Surabaya:
+- **1. Sesuai Urutan**: **50.33 km**
+- **2. Otomatis (Greedy)**: **38.41 km** (**hemat 11.92 km**, dengan ruas ke-4 ke `Pakuwon Mall` `15.6 km` dan ruas ke-5 ke `Titik Peta #1` `5.81 km`)
 
 ---
 
-## Struktur Kode Ringkas (Hanya 4 File Utama)
+## Bedah Struktur Kode (4 File Utama)
 
-Semua logika dipisahkan secara rapi tanpa framework rumit supaya mudah dijelaskan saat demo:
-
-| File | Jumlah Baris | Penjelasan Isi & Fungsi |
+| File | Ukuran | Isi & Fungsi Kunci |
 | :--- | :---: | :--- |
-| [routing.js](routing.js) | **64 baris** | Inti algoritma: `hitungJarakKm()` (Formula Haversine), `ruteSesuaiUrutan()`, dan `ruteOtomatisGreedy()`. |
-| [index.html](index.html) | **135 baris** | Satu halaman bersih berisi pencarian `#inputCari`, `#daftarTujuan`, tombol mode, `#hasilRute`, dan kanvas `#peta`. |
-| [styles.css](styles.css) | **133 baris** | Tema warna `#F6F0D7`, `#C5D89D`, `#9CAB84`, `#89986D`, mode Terang/Gelap (`light-dark()`), marker `.stop-pill`, dan responsif. |
-| [app.js](app.js) | **357 baris** | 5 bagian berurutan: *State Awal*, `initPeta()` (MapLibre 2D/3D + pilar 3D), `cariLokasi()` (pencarian lokal + ArcGIS/Photon), `perbaruiSemua()` (hitung rute & update peta), serta event tombol. |
+| [routing.js](routing.js) | **64 baris** | Inti algoritma: `hitungJarakKm()`, `ruteSesuaiUrutan()`, dan `ruteOtomatisGreedy()`. |
+| [index.html](index.html) | **135 baris** | Halaman tunggal: `<search>` (`#inputCari` + `#hasilCari`), kontrol Titik Awal (`#labelAwal`, `#btnSetAwal`), `#daftarTujuan`, tombol mode (`[data-mode]`), `#hasilRute`, serta kanvas `#peta`. |
+| [styles.css](styles.css) | **133 baris** | Token warna `light-dark()`, gaya dropdown saran `.suggest-list`, badge `.stop-pill`, serta layout responsif 2 kolom. |
+| [app.js](app.js) | **357 baris** | `initPeta()` & `buatPilar3D()` (peta MapLibre 2D/3D + klik peta), `cariLokasi()` & `pasangPencarian()` (autocomplete lokal + ArcGIS/Photon), `perbaruiSemua()` (menghitung ulang kedua mode & merender hasil), dan kontrol kamera/tema. |
 
 ---
 
-## Cara Menjalankan & Urutan Demo
+## Cara Menjalankan & Panduan Demo Presentasi
 
-Jalankan server statis sederhana di folder proyek:
+Jalankan server HTTP statis di direktori proyek:
 
 ```bash
 py -m http.server 8000
 ```
 
-Lalu buka `http://localhost:8000/` di browser.
+Buka **`http://localhost:8000/`** di browser modern (Chrome / Edge / Firefox).
 
-### Urutan Demo 2 Menit:
-1. Tunjukkan hasil default (`Tunjungan Plaza` → 3 tujuan): klik **1. Sesuai Urutan** (`31.36 km`) lalu **2. Otomatis (Greedy)** (`17 km`, hemat `14.36 km`) dan tunjukkan perubahan garis rute di peta serta rincian jarak tiap ruas.
-2. Ketik nama tempat di **Cari Lokasi** (misalnya `"Pakuwon Mall"`) atau klik langsung titik mana saja di peta untuk membuktikan penambahan tujuan otomatis.
-3. Putar kamera **Mode 3D** (klik kanan + geser atau tekan **Putar 360°**), lalu bandingkan sebentar dengan **Mode 2D**.
-4. Buka [routing.js](routing.js) (`64` baris) untuk menjelaskan fungsi `hitungJarakKm()`, `ruteSesuaiUrutan()`, dan `ruteOtomatisGreedy()` secara langsung.
+### Alur Demo 2 Menit:
+1. **Perlihatkan Data Awal**: Saat dibuka, aplikasi sudah memuat `Tunjungan Plaza` menuju `Bandara Juanda`, `Stasiun Gubeng`, `ITS Sukolilo`. Klik **1. Sesuai Urutan** (`31.36 km`) lalu kembali ke **2. Otomatis (Greedy)** (`17 km`, hemat `14.36 km`) untuk menunjukkan perubahan garis rute di peta dan daftar ruas.
+2. **Demonstrasi Pencarian & Klik Peta**: Ketik `"Pakuwon Mall"` di **Cari Lokasi**, pilih sarannya, lalu klik sembarang area di peta untuk menambah `Titik Peta #1` dan perhatikan jarak langsung dihitung ulang.
+3. **Eksplorasi Kreasi Visual 3D**: Aktifkan **Putar 360°** atau klik kanan + geser peta untuk memperlihatkan pilar 3D, lalu bandingkan dengan **Mode 2D**.
+4. **Bedah Kode Singkat**: Buka [routing.js](routing.js) (`64` baris) dan jelaskan `hitungJarakKm()` serta perulangan `while (sisa.length > 0)` pada `ruteOtomatisGreedy()`.
+
+### Tanya-Jawab Singkat saat Presentasi:
+- **Kenapa jarak tidak sama persis dengan Google Maps jalan raya?** Aplikasi menghitung jarak garis lurus permukaan bumi via *Haversine* agar tetap sederhana, ringan, dan bebas dari batas kuota API *routing* berbayar, serta dapat memakai sembarang titik klik di peta.
+- **Bagaimana jika ada lokasi kembar atau urutan tujuan ingin diubah manual?** Pengguna bisa memakai tombol panah naik/turun pada `#daftarTujuan` atau menghapus titik satuan, lalu melihat perubahan jaraknya di mode **Sesuai Urutan**.
+- **Apa kelebihan dan kekurangan Greedy di sini?** Kelebihannya waktu komputasi sangat cepat (`O(n^2)`) dan langsung memilih tujuan terdekat di setiap langkah; kekurangannya pada jumlah titik sangat banyak hasilnya tidak selalu optimal global seperti pencarian semua kombinasi (*exact TSP*).
