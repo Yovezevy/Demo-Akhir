@@ -20,6 +20,10 @@ Selain peta 3D, pengguna dapat mengeksplorasi struktur data graf yang sama melal
 
 ![Simulasi Perbandingan Sesuai Urutan vs Otomatis Greedy](docs/simulasi-demo.gif)
 
+### 4. Video Demo Lengkap Aplikasi
+- [Tonton / Unduh Video Demo Aplikasi (MP4)](docs/demo-aplikasi.mp4)
+- Tautan langsung (raw): https://github.com/Yovezevy/Demo-Akhir/raw/main/docs/demo-aplikasi.mp4
+
 ---
 
 ## Pemenuhan Ketentuan & Fitur Utama
