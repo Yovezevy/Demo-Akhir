@@ -6,8 +6,8 @@
 
 ## Pratinjau Aplikasi & Simulasi Animasi
 
-### 1. Tampilan Utama Aplikasi (Peta Visual 3D + Pencarian Lokasi)
-Pengguna dapat memilih **1 Titik Awal (`A`)** dan **lebih dari 1 Titik Tujuan (`1, 2, 3, ...`)** melalui kotak pencarian lokasi (`#inputCari`) atau klik langsung pada peta 3D, lengkap dengan garis rute bercahaya, pilar gedung 3D, urutan kunjungan, serta jarak tiap ruas dan jarak total.
+### 1. Tampilan Utama Aplikasi (Peta Visual 3D, Pencarian Lokasi & Simulasi Perjalanan)
+Pengguna dapat memilih **1 Titik Awal (`A`)** dan **lebih dari 1 Titik Tujuan (`1, 2, 3, ...`)** melalui kotak pencarian lokasi (`#inputCari`) atau klik langsung pada peta 3D, lengkap dengan garis rute bercahaya, pilar gedung 3D, urutan kunjungan, jarak tiap ruas & total, serta tombol **Putar Simulasi** yang menggerakkan kurir (`.kurir-marker`) beserta jejak progres menyala langsung di peta.
 
 ![Tampilan Aplikasi Navigasi Multi-Tujuan 3D SuroboyoRoute](docs/preview-aplikasi.png)
 
@@ -26,7 +26,7 @@ Animasi berikut memperlihatkan bagaimana rute **Otomatis (Greedy)** menyelesaika
 | **Cara 1 — Sesuai Urutan** | `ruteSesuaiUrutan()` mengunjungi setiap tujuan persis sesuai urutan daftar yang dimasukkan pengguna (`A -> 1 -> 2 -> 3 ...`). |
 | **Cara 2 — Otomatis (Greedy Algorithm)** | `ruteOtomatisGreedy()` mengabaikan urutan input pengguna. Dari posisi saat ini, sistem selalu mencari titik tujuan terdekat lebih dulu lewat `hitungJarakKm()`, berpindah ke titik tersebut, dan mengulanginya hingga semua tujuan selesai dikunjungi. |
 | **Output untuk Kedua Cara** | Menampilkan **garis rute di peta** + badge bernomor (`A, 1, 2, 3...`), **urutan kunjungan titik tujuan**, serta **rincian jarak tiap ruas dan jarak total (km)**. |
-| **Kreasi Visual 3D** | Menggunakan **MapLibre GL JS v4.7.1 (WebGL 3D)** di atas peta jalan Esri pada kemiringan `58°`, dilengkapi pilar 3D (`fill-extrusion`) per titik lokasi, toggle **Mode 3D / Mode 2D**, dan tombol **Putar 360°**. |
+| **Kreasi Visual 3D & Simulasi Peta** | Menggunakan **MapLibre GL JS v4.7.1 (WebGL 3D)** di atas peta jalan Esri pada kemiringan `58°`, pilar 3D (`fill-extrusion`), toggle **Mode 3D / Mode 2D**, **Putar 360°**, serta **Simulasi Perjalanan Interaktif** (`#btnSimPlay`, `#simSlider`) yang menampilkan pergerakan kendaraan, jejak rute menyala, dan sorotan ruas aktif secara *real-time*. |
 
 ---
 
@@ -104,9 +104,9 @@ Ketika pengguna mengetik `Pakuwon Mall` di kotak pencarian lalu mengklik 1 titik
 | File | Ukuran | Isi & Fungsi Kunci |
 | :--- | :---: | :--- |
 | [routing.js](routing.js) | **64 baris** | Inti algoritma: `hitungJarakKm()`, `ruteSesuaiUrutan()`, dan `ruteOtomatisGreedy()`. |
-| [index.html](index.html) | **135 baris** | Halaman tunggal: `<search>` (`#inputCari` + `#hasilCari`), kontrol Titik Awal (`#labelAwal`, `#btnSetAwal`), `#daftarTujuan`, tombol mode (`[data-mode]`), `#hasilRute`, serta kanvas `#peta`. |
-| [styles.css](styles.css) | **133 baris** | Token warna `light-dark()`, gaya dropdown saran `.suggest-list`, badge `.stop-pill`, serta layout responsif 2 kolom. |
-| [app.js](app.js) | **357 baris** | `initPeta()` & `buatPilar3D()` (peta MapLibre 2D/3D + klik peta), `cariLokasi()` & `pasangPencarian()` (autocomplete lokal + ArcGIS/Photon), `perbaruiSemua()` (menghitung ulang kedua mode & merender hasil), dan kontrol kamera/tema. |
+| [index.html](index.html) | **161 baris** | Halaman tunggal: `<search>` (`#inputCari` + `#hasilCari`), kontrol Titik Awal (`#labelAwal`, `#btnSetAwal`), `#daftarTujuan`, tombol mode (`[data-mode]`), `#hasilRute`, kanvas `#peta`, serta panel simulasi (`#simBar`). |
+| [styles.css](styles.css) | **154 baris** | Token warna `light-dark()`, gaya dropdown saran `.suggest-list`, badge `.stop-pill`, kontrol `.sim-bar`, sorotan `.sedang-jalan`, serta layout responsif 2 kolom. |
+| [app.js](app.js) | **461 baris** | `initPeta()` & `buatPilar3D()` (peta MapLibre 2D/3D + klik peta), `cariLokasi()` & `pasangPencarian()` (autocomplete lokal + ArcGIS/Photon), `perbaruiSemua()` (hitung rute & update peta), serta `updatePosisiSimulasi()` & `mulaiSimulasi()` (animasi kurir di peta). |
 
 ---
 
@@ -123,7 +123,7 @@ Buka **`http://localhost:8000/`** di browser modern (Chrome / Edge / Firefox).
 ### Alur Demo 2 Menit:
 1. **Perlihatkan Data Awal**: Saat dibuka, aplikasi sudah memuat `Tunjungan Plaza` menuju `Bandara Juanda`, `Stasiun Gubeng`, `ITS Sukolilo`. Klik **1. Sesuai Urutan** (`31.36 km`) lalu kembali ke **2. Otomatis (Greedy)** (`17 km`, hemat `14.36 km`) untuk menunjukkan perubahan garis rute di peta dan daftar ruas.
 2. **Demonstrasi Pencarian & Klik Peta**: Ketik `"Pakuwon Mall"` di **Cari Lokasi**, pilih sarannya, lalu klik sembarang area di peta untuk menambah `Titik Peta #1` dan perhatikan jarak langsung dihitung ulang.
-3. **Eksplorasi Kreasi Visual 3D**: Aktifkan **Putar 360°** atau klik kanan + geser peta untuk memperlihatkan pilar 3D, lalu bandingkan dengan **Mode 2D**.
+3. **Jalankan Simulasi & Eksplorasi 3D**: Tekan **Putar Simulasi** di bawah peta untuk melihat kurir berjalan, jejak garis menyala, dan sorotan ruas aktif; geser `#simSlider` untuk menguji posisi tertentu; lalu putar kamera **Mode 3D** dengan **Putar 360°** atau bandingkan dengan **Mode 2D**.
 4. **Bedah Kode Singkat**: Buka [routing.js](routing.js) (`64` baris) dan jelaskan `hitungJarakKm()` serta perulangan `while (sisa.length > 0)` pada `ruteOtomatisGreedy()`.
 
 ### Tanya-Jawab Singkat saat Presentasi:

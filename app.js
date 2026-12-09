@@ -43,7 +43,9 @@
     pinKe: 1,
     peta: null,
     petaSiap: false,
-    markers: []
+    markers: [],
+    hasilAktif: null,
+    sim: { jalan: false, progres: 0, kecepatan: 1, rafId: null, lastTs: 0, kurir: null }
   };
 
   const $ = (id) => document.getElementById(id);
@@ -69,6 +71,7 @@
             tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}"]
           },
           rute: { type: "geojson", data: { type: "FeatureCollection", features: [] } },
+          ruteProgres: { type: "geojson", data: { type: "FeatureCollection", features: [] } },
           pilar3d: { type: "geojson", data: { type: "FeatureCollection", features: [] } }
         },
         layers: [
@@ -84,7 +87,8 @@
           },
           { id: "layer-rute-glow", type: "line", source: "rute", layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": "#2D6A4F", "line-width": 10, "line-opacity": 0.32 } },
           { id: "layer-rute-inti", type: "line", source: "rute", layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": "#1B4332", "line-width": 4.5 } },
-          { id: "layer-rute-garis", type: "line", source: "rute", paint: { "line-color": "#C5D89D", "line-width": 2, "line-dasharray": [2, 2] } }
+          { id: "layer-rute-garis", type: "line", source: "rute", paint: { "line-color": "#C5D89D", "line-width": 2, "line-dasharray": [2, 2] } },
+          { id: "layer-rute-progres", type: "line", source: "ruteProgres", layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": "#F4B956", "line-width": 6 } }
         ]
       }
     });
@@ -267,6 +271,7 @@
     const hasilUrutan = ruteSesuaiUrutan(state.awal, state.tujuan);
     const hasilGreedy = ruteOtomatisGreedy(state.awal, state.tujuan);
     const aktif = state.mode === "greedy" ? hasilGreedy : hasilUrutan;
+    state.hasilAktif = aktif;
 
     if (!aktif.urutan.length) {
       $("hasilRute").innerHTML = `<p style="margin:0;font-size:12.5px;color:var(--text-muted);">Pilih 1 Titik Awal dan minimal 1 Titik Tujuan untuk melihat rute.</p>`;
@@ -274,7 +279,7 @@
       const selisih = Number((hasilUrutan.totalKm - hasilGreedy.totalKm).toFixed(2));
       const chips = aktif.urutan.map((t, i) => `<span class="chip">${i === 0 ? "A" : i}. ${esc(t.nama)}</span>`).join(" → ");
       const ruasHtml = aktif.ruas.map((r, i) => `
-        <li class="ruas-item">
+        <li class="ruas-item" data-ruas-idx="${i}">
           <span><strong>Ruas ${i + 1}:</strong> ${esc(r.dari.nama)} → ${esc(r.ke.nama)}</span>
           <span class="ruas-km">${r.jarakKm} km</span>
         </li>`).join("");
@@ -313,6 +318,108 @@
         return new maplibregl.Marker({ element: el, anchor: "bottom" }).setLngLat([t.lng, t.lat]).addTo(state.peta);
       });
     }
+
+    // Reset simulasi ke 0% setiap kali daftar titik atau mode berubah
+    ulangSimulasi(false);
+  }
+
+  // --------------------------------------------------------------------------
+  // 5. SIMULASI PERJALANAN INTERAKTIF LANGSUNG DI PETA
+  // --------------------------------------------------------------------------
+  function updatePosisiSimulasi() {
+    const hasil = state.hasilAktif;
+    const slider = $("simSlider");
+    const val = Math.round(state.sim.progres * 1000);
+    slider.value = String(val);
+    slider.style.setProperty("--progress", `${(val / 10).toFixed(1)}%`);
+    $("simPersen").textContent = `${Math.round(state.sim.progres * 100)}%`;
+
+    if (!hasil || !hasil.ruas.length) {
+      $("statusSimulasi").textContent = "Pilih titik awal dan tujuan untuk menjalankan simulasi.";
+      if (state.sim.kurir) { state.sim.kurir.remove(); state.sim.kurir = null; }
+      if (state.peta && state.petaSiap) state.peta.getSource("ruteProgres").setData({ type: "FeatureCollection", features: [] });
+      return;
+    }
+
+    const jarakTempuh = state.sim.progres * hasil.totalKm;
+    let sisa = jarakTempuh;
+    let ruasAktifIdx = hasil.ruas.length - 1;
+    let posLng = hasil.urutan[0].lng, posLat = hasil.urutan[0].lat;
+    const jejak = [[hasil.urutan[0].lng, hasil.urutan[0].lat]];
+
+    for (let i = 0; i < hasil.ruas.length; i++) {
+      const r = hasil.ruas[i];
+      if (sisa <= r.jarakKm || i === hasil.ruas.length - 1) {
+        const f = r.jarakKm > 0 ? Math.min(1, sisa / r.jarakKm) : 1;
+        posLng = r.dari.lng + (r.ke.lng - r.dari.lng) * f;
+        posLat = r.dari.lat + (r.ke.lat - r.dari.lat) * f;
+        jejak.push([posLng, posLat]);
+        ruasAktifIdx = i;
+        break;
+      }
+      jejak.push([r.ke.lng, r.ke.lat]);
+      sisa -= r.jarakKm;
+    }
+
+    if (state.peta && state.petaSiap) {
+      state.peta.getSource("ruteProgres").setData({
+        type: "FeatureCollection",
+        features: state.sim.progres > 0 ? [{ type: "Feature", geometry: { type: "LineString", coordinates: jejak } }] : []
+      });
+      if (!state.sim.kurir) {
+        const el = document.createElement("div");
+        el.className = "kurir-marker";
+        state.sim.kurir = new maplibregl.Marker({ element: el }).setLngLat([posLng, posLat]).addTo(state.peta);
+      } else {
+        state.sim.kurir.setLngLat([posLng, posLat]);
+      }
+    }
+
+    // Sorot ruas yang sedang dilalui kurir pada daftar di sidebar
+    document.querySelectorAll(".ruas-item").forEach((li) => {
+      li.classList.toggle("sedang-jalan", state.sim.progres > 0 && state.sim.progres < 1 && Number(li.dataset.ruasIdx) === ruasAktifIdx);
+    });
+
+    if (state.sim.progres >= 1) {
+      $("statusSimulasi").textContent = `Simulasi selesai! Semua ${hasil.ruas.length} tujuan dikunjungi dengan jarak total ${hasil.totalKm} km.`;
+    } else if (state.sim.progres === 0) {
+      $("statusSimulasi").textContent = `Siap jalan dari ${hasil.urutan[0].nama} (${hasil.totalKm} km). Tekan Putar Simulasi.`;
+    } else {
+      const target = hasil.ruas[ruasAktifIdx].ke.nama;
+      $("statusSimulasi").textContent = `Ruas ${ruasAktifIdx + 1}: Menuju ${target} • ${jarakTempuh.toFixed(2)} / ${hasil.totalKm} km`;
+    }
+  }
+
+  function mulaiSimulasi() {
+    if (!state.hasilAktif?.ruas.length || state.sim.rafId) return;
+    if (state.sim.progres >= 1) state.sim.progres = 0;
+    state.sim.jalan = true;
+    state.sim.lastTs = performance.now();
+    $("labelSimPlay").textContent = "Jeda";
+
+    const loop = (ts) => {
+      if (!state.sim.jalan) { state.sim.rafId = null; return; }
+      const dt = (ts - state.sim.lastTs) / 1000;
+      state.sim.lastTs = ts;
+      state.sim.progres = Math.min(1, state.sim.progres + dt * 0.16 * state.sim.kecepatan);
+      updatePosisiSimulasi();
+      if (state.sim.progres >= 1) jedaSimulasi();
+      else state.sim.rafId = requestAnimationFrame(loop);
+    };
+    state.sim.rafId = requestAnimationFrame(loop);
+  }
+
+  function jedaSimulasi() {
+    state.sim.jalan = false;
+    $("labelSimPlay").textContent = "Putar Simulasi";
+    if (state.sim.rafId) { cancelAnimationFrame(state.sim.rafId); state.sim.rafId = null; }
+  }
+
+  function ulangSimulasi(langsungPutar = false) {
+    jedaSimulasi();
+    state.sim.progres = 0;
+    updatePosisiSimulasi();
+    if (langsungPutar) mulaiSimulasi();
   }
 
   function tukarTujuan(idx, arah) {
@@ -391,5 +498,15 @@
       meta.content = next;
       try { localStorage.setItem("color-scheme", next); } catch {}
     });
+
+    // Kontrol Simulasi Peta
+    $("btnSimPlay").addEventListener("click", () => (state.sim.jalan ? jedaSimulasi() : mulaiSimulasi()));
+    $("btnSimReset").addEventListener("click", () => ulangSimulasi(false));
+    $("simSlider").addEventListener("input", (e) => {
+      jedaSimulasi();
+      state.sim.progres = Number(e.target.value) / 1000;
+      updatePosisiSimulasi();
+    });
+    $("simSpeed").addEventListener("change", (e) => { state.sim.kecepatan = Number(e.target.value) || 1; });
   });
 })();
