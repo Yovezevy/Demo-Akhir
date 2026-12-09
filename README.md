@@ -1,112 +1,75 @@
-# SuroboyoRoute — Aplikasi Navigasi Multi-Tujuan 3D (Sesuai Urutan vs Greedy)
+# SuroboyoRoute — Navigasi Multi-Tujuan 3D, Graf Jalan Surabaya, Tree & Dijkstra
 
-**SuroboyoRoute** adalah aplikasi web navigasi **multi-tujuan** (*multi-stop routing*, mirip fitur multi-tujuan pada **Grab / Gojek**) untuk wilayah Kota Surabaya. Proyek ini dibangun dalam **4 file kode yang ringkas dan mudah dijelaskan** (`index.html`, `styles.css`, `routing.js`, `app.js`) dengan tetap menghadirkan peta asli **Visual 3D**, pencarian lokasi otomatis, serta perbandingan langsung metode **Sesuai Urutan** dan **Otomatis (Greedy Algorithm)**.
+**SuroboyoRoute** adalah aplikasi web navigasi **multi-tujuan** (*multi-stop routing*, mirip fitur multi-tujuan pada **Grab / Gojek**) untuk wilayah Kota Surabaya, sekaligus media visualisasi struktur data **Graph**, **Tree** (*Shortest-Path Tree* & *Minimum Spanning Tree*), dan **Algoritma Dijkstra**. Proyek ini dikemas dalam **4 file kode inti** (`routing.js`, `index.html`, `styles.css`, `app.js`) sehingga mudah dipelajari dan dipresentasikan saat demo.
 
 ---
 
-## Pratinjau Aplikasi & Simulasi Animasi
+## Pratinjau Aplikasi & Simulasi
 
-### 1. Tampilan Utama Aplikasi (Peta Visual 3D, Pencarian Lokasi & Simulasi Perjalanan)
-Pengguna dapat memilih **1 Titik Awal (`A`)** dan **lebih dari 1 Titik Tujuan (`1, 2, 3, ...`)** melalui kotak pencarian lokasi (`#inputCari`) atau klik langsung pada peta 3D, lengkap dengan garis rute bercahaya, pilar gedung 3D, urutan kunjungan, jarak tiap ruas & total, serta tombol **Putar Simulasi** yang menggerakkan kurir (`.kurir-marker`) beserta jejak progres menyala langsung di peta.
+### 1. Tab Simulasi Navigasi (Peta Visual 3D, Pencarian Lokasi & Kurir Interaktif)
+Pengguna memilih **1 Titik Awal (`A`)** dan **beberapa Titik Tujuan (`1, 2, 3, ...`)** melalui pencarian lokasi (`#inputCari`) atau klik langsung pada peta 3D. Setiap rute melewati koridor **Graf Jalan Surabaya** menggunakan `dijkstra()`, sehingga tampilan rincian ruas juga mencantumkan daftar simpul yang dilewati (`Lewat: ...`) beserta kontrol simulasi kurir (`#btnSimPlay`, `#simSlider`).
 
 ![Tampilan Aplikasi Navigasi Multi-Tujuan 3D SuroboyoRoute](docs/preview-aplikasi.png)
 
-### 2. Simulasi Perbandingan: `Sesuai Urutan` vs `Otomatis (Greedy)`
-Animasi berikut memperlihatkan bagaimana rute **Otomatis (Greedy)** menyelesaikan kunjungan ke `Stasiun Gubeng` (`1.71 km`) → `ITS Sukolilo` (`4.80 km`) → `Bandara Juanda` (`10.49 km`) dalam total **17.00 km**, jauh lebih singkat dibandingkan **Sesuai Urutan** yang menempuh **31.36 km** (**hemat 14.36 km**).
+### 2. Tab Graph, Tree, dan Simulasi Dijkstra Langkah demi Langkah
+Selain peta 3D, pengguna dapat mengeksplorasi struktur data graf yang sama melalui 3 tab interaktif: **Graph** (12 simpul & 22 ruas berbobot + klik simpul untuk melihat *Adjacency List*), **Tree** (hierarki *Shortest-Path Tree* & *Minimum Spanning Tree Prim*), serta **Dijkstra** (simulasi langkah demi langkah lengkap dengan pembaruan tabel `dist[]` dan `parent[]`).
+
+![Diagram Graf Kota Surabaya pada Tab Graph](docs/preview-graf.png)
+
+### 3. Simulasi Perbandingan: `Sesuai Urutan` vs `Otomatis (Greedy)`
 
 ![Simulasi Perbandingan Sesuai Urutan vs Otomatis Greedy](docs/simulasi-demo.gif)
 
 ---
 
-## Pemenuhan Ketentuan & Fitur Wajib
+## Pemenuhan Ketentuan & Fitur Utama
 
-| Aspek Tugas | Implementasi pada SuroboyoRoute |
+| Aspek / Modul | Implementasi pada SuroboyoRoute |
 | :--- | :--- |
-| **Multi-Tujuan (`1` Awal + `>1` Tujuan)** | Pengguna dapat menetapkan **1 Titik Awal (`A`)** lewat `#btnSetAwal` (Ganti Awal di Peta) atau klik pertama setelah `Reset Semua`, lalu menambahkan beberapa **Titik Tujuan** lewat pencarian `#inputCari` atau klik area mana pun di peta. Urutan daftar tujuan (`#daftarTujuan`) dapat digeser naik/turun atau dihapus satuan. |
-| **Cara 1 — Sesuai Urutan** | `ruteSesuaiUrutan()` mengunjungi setiap tujuan persis sesuai urutan daftar yang dimasukkan pengguna (`A -> 1 -> 2 -> 3 ...`). |
-| **Cara 2 — Otomatis (Greedy Algorithm)** | `ruteOtomatisGreedy()` mengabaikan urutan input pengguna. Dari posisi saat ini, sistem selalu mencari titik tujuan terdekat lebih dulu lewat `hitungJarakKm()`, berpindah ke titik tersebut, dan mengulanginya hingga semua tujuan selesai dikunjungi. |
-| **Output untuk Kedua Cara** | Menampilkan **garis rute di peta** + badge bernomor (`A, 1, 2, 3...`), **urutan kunjungan titik tujuan**, serta **rincian jarak tiap ruas dan jarak total (km)**. |
-| **Kreasi Visual 3D & Simulasi Peta** | Menggunakan **MapLibre GL JS v4.7.1 (WebGL 3D)** di atas peta jalan Esri pada kemiringan `58°`, pilar 3D (`fill-extrusion`), toggle **Mode 3D / Mode 2D**, **Putar 360°**, serta **Simulasi Perjalanan Interaktif** (`#btnSimPlay`, `#simSlider`) yang menampilkan pergerakan kendaraan, jejak rute menyala, dan sorotan ruas aktif secara *real-time*. |
+| **Multi-Tujuan (`1` Awal + `>1` Tujuan)** | Menetapkan **1 Titik Awal (`A`)** melalui `#btnPilihAwal`, lalu menambah **Titik Tujuan** via pencarian `#inputCari` atau klik peta. Setiap titik baru otomatis tersambung ke 2 simpul graf terdekat oleh `sambungTitikBaru()`. |
+| **Cara 1 — Sesuai Urutan** | `ruteSesuaiUrutan()` mengunjungi titik persis sesuai urutan daftar pengguna (`A -> 1 -> 2 -> 3 ...`), dan jarak tiap ruasnya dihitung lewat `dijkstra()`. |
+| **Cara 2 — Otomatis (Greedy Algorithm)** | `ruteOtomatisGreedy()` mengabaikan urutan input pengguna: dari posisi saat ini, aplikasi selalu mencari tujuan belum dikunjungi yang memiliki total jarak `dijkstra()` terpendek terlebih dulu hingga seluruh tujuan selesai. |
+| **Tab Graph** | Menampilkan diagram SVG **Undirected Weighted Graph** (`12` simpul awal & `22` ruas jalan Surabaya dalam `km`), menyorot jalur aktif, serta menampilkan *Adjacency List* saat simpul diklik. |
+| **Tab Tree (SPT & MST)** | Menurunkan struktur pohon tanpa siklus (`N` simpul, `N-1` sisi) dari akar terpilih (*Root*): **`buatTreeSPT()`** (*Shortest-Path Tree* dari Dijkstra) dan **`buatTreeMST()`** (*Minimum Spanning Tree* dengan algoritma Prim). |
+| **Tab Dijkstra (Step-by-Step)** | Memvisualisasikan proses algoritma `dijkstra()` langkah demi langkah (`Putar`, `Langkah`, `Ulang`): pemilihan simpul belum terkunci terdekat, relaksasi sisi tetangga, pembaruan tabel `dist[]` & `parent[]`, hingga jalur akhir terpendek. |
+| **Kreasi Visual 3D & Simulasi Peta** | Menggunakan **MapLibre GL JS v4.7.1 (WebGL 3D)** di atas basemap Esri *World Street Map*, jaringan koridor graf Surabaya, pilar gedung 3D (`fill-extrusion`), kontrol **Putar 360°**, dan animasi kurir di peta. |
 
 ---
 
-## Stack Teknologi
-
-- **HTML5 & CSS3**: Antarmuka satu halaman dengan palet `#F6F0D7` (krem), `#C5D89D` (sage), `#9CAB84` (olive), `#89986D`, font Google (*Fraunces*, *Outfit*, *JetBrains Mono*), ikon SVG tipis (tanpa emoji), serta dukungan mode Terang/Gelap otomatis melalui fungsi CSS `light-dark()`.
-- **Vanilla JavaScript (ES6+)**: Seluruh logika algoritma dan interaksi DOM ditulis murni tanpa framework berat supaya mudah dibedah saat demo.
-- **MapLibre GL JS v4.7.1 + Esri World Street Map**: Library pemetaan WebGL 2D/3D gratis tanpa kebutuhan API key.
-- **ArcGIS World Geocoding REST API (+ Photon API Fallback)**: Mengubah ketikan nama tempat/alamat di Surabaya menjadi koordinat GPS (`lat`, `lng`) secara langsung, dipadukan dengan daftar tempat populer lokal `TEMPAT_POPULER`.
-
----
-
-## Penjelasan Algoritma & Diagram Alur
+## Alur Algoritma & Struktur Data
 
 ```mermaid
 flowchart TD
-    Start["Mulai: 1 Titik Awal (A) & Daftar Tujuan"] --> Pilih{"Pilih Cara Menjalankan Rute"}
+    Graf["Graf Jalan Surabaya: 12 Simpul & 22 Sisi Berbobot (buatGrafAwal)"] --> Djk["dijkstra(graf, asal, tujuan) -> jalur, totalKm, langkah[]"]
 
-    Pilih -->|"1. Sesuai Urutan"| Seq["Susun urutan = [Awal, Tujuan1, Tujuan2, ...]"]
-    Seq --> Hitung1["Hitung jarak tiap pasangan berurutan via hitungJarakKm()"]
-    Hitung1 --> Tampil["Tampilkan Garis Rute di Peta 3D, Urutan Kunjungan, Jarak Tiap Ruas & Total"]
+    Djk --> Tab1["Tab 1: Simulasi Navigasi"]
+    Djk --> Tab2["Tab 2: Diagram Graph & Adjacency List"]
+    Djk --> Tab3["Tab 3: Tree — buatTreeSPT() & buatTreeMST()"]
+    Djk --> Tab4["Tab 4: Simulasi Langkah Dijkstra (dist[] & parent[])"]
 
-    Pilih -->|"2. Otomatis (Greedy)"| Init["posisi = Awal, sisa = salinan Daftar Tujuan"]
-    Init --> Cek{"Masih ada titik di sisa?"}
-    Cek -->|"Ya"| Cari["Bandingkan hitungJarakKm(posisi, kandidat) untuk semua sisa"]
-    Cari --> Ambil["Ambil kandidat dengan jarak terkecil"]
-    Ambil --> Pindah["Masukkan ke urutan, hapus dari sisa, posisi = terpilih"]
-    Pindah --> Cek
-    Cek -->|"Tidak"| Tampil
+    Tab1 --> Urutan["1. Sesuai Urutan — ruteSesuaiUrutan()"]
+    Tab1 --> Greedy["2. Otomatis (Greedy) — ruteOtomatisGreedy()"]
 ```
 
-### 1. Perhitungan Jarak GPS (`hitungJarakKm` — Formula Haversine)
-Karena titik lokasi berupa koordinat lintang (`lat`) dan bujur (`lng`) di permukaan bumi yang melengkung (dengan jari-jari rata-rata bumi `6371 km`), jarak antar dua titik dihitung menggunakan **Formula Haversine**:
+### Studi Kasus Default (`Tunjungan Plaza` -> `Bandara Juanda`, `ITS Sukolilo`, `Pakuwon Mall`)
 
-```javascript
-function hitungJarakKm(titikA, titikB) {
-  const rad = (derajat) => (derajat * Math.PI) / 180;
-  const dLat = rad(titikB.lat - titikA.lat);
-  const dLng = rad(titikB.lng - titikA.lng);
+| Cara Menjalankan | Urutan Kunjungan | Rincian & Lintasan Simpul (`Lewat`) | Total Jarak |
+| :--- | :--- | :--- | :---: |
+| **1. Sesuai Urutan** | `A. Tunjungan Plaza` -> `1. Bandara Juanda` -> `2. ITS Sukolilo` -> `3. Pakuwon Mall` | Melewati jalur terpendek tiap pasang berurutan lewat Dijkstra (`16.8 km` + `12.6 km` + `16.0 km`) | **45.4 km** |
+| **2. Otomatis (Greedy)** | `A. Tunjungan Plaza` -> `1. Pakuwon Mall` -> `2. ITS Sukolilo` -> `3. Bandara Juanda` | Selalu memilih titik belum dikunjungi terdekat terlebih dahulu (`7.9 km` + `16.0 km` + `12.6 km`) | **36.5 km** |
 
-  const h =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(rad(titikA.lat)) * Math.cos(rad(titikB.lat)) * Math.sin(dLng / 2) ** 2;
-
-  return Number((6371 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h))).toFixed(2));
-}
-```
-
-### 2. Perbandingan Kedua Metode
-- **Cara 1 — `ruteSesuaiUrutan(awal, daftarTujuan)` (`O(n)`)**: Melakukan 1 kali iterasi berurutan sepanjang array `[awal, ...daftarTujuan]` dan menjumlahkan jarak tiap ruasnya. Cocok saat urutan kunjungan bersifat wajib/mengikat.
-- **Cara 2 — `ruteOtomatisGreedy(awal, daftarTujuan)` (`O(n^2)`)**: Menggunakan strategi *Greedy Nearest Neighbor* — pada setiap langkah selalu memilih tujuan tersisa yang jaraknya paling kecil dari posisi saat ini (`sisa.splice(idxTerdekat, 1)`). Sangat cepat dihitung secara *real-time* di browser dan efektif memangkas jarak total, dengan catatan tetap merupakan pendekatan heuristik lokal (tidak mencoba semua permutasi faktorial seperti *exact TSP*).
-
----
-
-## Studi Kasus & Rincian Perhitungan
-
-### Kasus 1 — Default Demo (`Tunjungan Plaza` → `Bandara Juanda`, `Stasiun Gubeng`, `ITS Sukolilo`)
-
-| Cara Menjalankan | Urutan Kunjungan Aktual | Rincian Jarak Tiap Ruas | Jarak Total |
-| :--- | :--- | :--- | :--- |
-| **1. Sesuai Urutan** | `A. Tunjungan Plaza` → `1. Bandara Juanda` → `2. Stasiun Gubeng` → `3. ITS Sukolilo` | **Ruas 1**: `13.72 km` • **Ruas 2**: `12.84 km` • **Ruas 3**: `4.8 km` | **31.36 km** |
-| **2. Otomatis (Greedy)** | `A. Tunjungan Plaza` → `1. Stasiun Gubeng` → `2. ITS Sukolilo` → `3. Bandara Juanda` | **Ruas 1**: `1.71 km` • **Ruas 2**: `4.8 km` • **Ruas 3**: `10.49 km` | **17 km** |
-
-> Hasil: **Otomatis (Greedy)** menyinggahi lokasi di tengah & timur dulu sebelum menuju selatan (`Bandara Juanda`), sehingga **menghemat 14.36 km**.
-
-### Kasus 2 — Tambah Tujuan dari Pencarian & Klik Peta (`+ Pakuwon Mall`, `+ Titik Peta #1`)
-Ketika pengguna mengetik `Pakuwon Mall` di kotak pencarian lalu mengklik 1 titik tambahan di peta barat Surabaya:
-- **1. Sesuai Urutan**: **50.33 km**
-- **2. Otomatis (Greedy)**: **38.41 km** (**hemat 11.92 km**, dengan ruas ke-4 ke `Pakuwon Mall` `15.6 km` dan ruas ke-5 ke `Titik Peta #1` `5.81 km`)
+> Dengan strategi **Otomatis (Greedy)** yang mengambil rute ke `Pakuwon Mall` lebih dulu sebelum ke timur dan selatan, jarak perjalanan **hemat 8.9 km**.
 
 ---
 
 ## Bedah Struktur Kode (4 File Utama)
 
-| File | Ukuran | Isi & Fungsi Kunci |
+| File | Ukuran | Fungsi & Isi Utama |
 | :--- | :---: | :--- |
-| [routing.js](routing.js) | **64 baris** | Inti algoritma: `hitungJarakKm()`, `ruteSesuaiUrutan()`, dan `ruteOtomatisGreedy()`. |
-| [index.html](index.html) | **161 baris** | Halaman tunggal: `<search>` (`#inputCari` + `#hasilCari`), kontrol Titik Awal (`#labelAwal`, `#btnSetAwal`), `#daftarTujuan`, tombol mode (`[data-mode]`), `#hasilRute`, kanvas `#peta`, serta panel simulasi (`#simBar`). |
-| [styles.css](styles.css) | **154 baris** | Token warna `light-dark()`, gaya dropdown saran `.suggest-list`, badge `.stop-pill`, kontrol `.sim-bar`, sorotan `.sedang-jalan`, serta layout responsif 2 kolom. |
-| [app.js](app.js) | **461 baris** | `initPeta()` & `buatPilar3D()` (peta MapLibre 2D/3D + klik peta), `cariLokasi()` & `pasangPencarian()` (autocomplete lokal + ArcGIS/Photon), `perbaruiSemua()` (hitung rute & update peta), serta `updatePosisiSimulasi()` & `mulaiSimulasi()` (animasi kurir di peta). |
+| [routing.js](routing.js) | **383 baris** | `SIMPUL_AWAL` (`12` simpul), `SISI_AWAL` (`22` sisi), `buatGrafAwal()`, `sambungTitikBaru()`, `dijkstra()` (beserta rekaman `langkah[]`), `buatTreeSPT()`, `buatTreeMST()`, `ruteSesuaiUrutan()`, dan `ruteOtomatisGreedy()`. |
+| [index.html](index.html) | **338 baris** | Header navigasi 4 tab aksesibel (`focusgroup="tablist nomemory"`, `aria-selected`, `role="tabpanel"`), panel **Simulasi navigasi**, panel **Graph**, panel **Tree**, dan panel **Dijkstra** dengan ikon SVG tipis (tanpa emoji). |
+| [styles.css](styles.css) | **257 baris** | Palet `#F6F0D7` (krem), `#C5D89D` (sage), `#9CAB84` (olive), `#89986D`, dukungan mode Terang/Gelap `light-dark()`, gaya tab underline, tabel `dist[]`, dan diagram SVG. |
+| [app.js](app.js) | **933 baris** | Kontrol tab, MapLibre 2D/3D + jaringan koridor graf, pencarian lokasi (lokal + ArcGIS Geocoding), simulasi kurir interaktif, renderer SVG `#svgGraph`, `#svgTree`, serta step player `#svgDijkstra`. |
 
 ---
 
@@ -120,13 +83,8 @@ py -m http.server 8000
 
 Buka **`http://localhost:8000/`** di browser modern (Chrome / Edge / Firefox).
 
-### Alur Demo 2 Menit:
-1. **Perlihatkan Data Awal**: Saat dibuka, aplikasi sudah memuat `Tunjungan Plaza` menuju `Bandara Juanda`, `Stasiun Gubeng`, `ITS Sukolilo`. Klik **1. Sesuai Urutan** (`31.36 km`) lalu kembali ke **2. Otomatis (Greedy)** (`17 km`, hemat `14.36 km`) untuk menunjukkan perubahan garis rute di peta dan daftar ruas.
-2. **Demonstrasi Pencarian & Klik Peta**: Ketik `"Pakuwon Mall"` di **Cari Lokasi**, pilih sarannya, lalu klik sembarang area di peta untuk menambah `Titik Peta #1` dan perhatikan jarak langsung dihitung ulang.
-3. **Jalankan Simulasi & Eksplorasi 3D**: Tekan **Putar Simulasi** di bawah peta untuk melihat kurir berjalan, jejak garis menyala, dan sorotan ruas aktif; geser `#simSlider` untuk menguji posisi tertentu; lalu putar kamera **Mode 3D** dengan **Putar 360°** atau bandingkan dengan **Mode 2D**.
-4. **Bedah Kode Singkat**: Buka [routing.js](routing.js) (`64` baris) dan jelaskan `hitungJarakKm()` serta perulangan `while (sisa.length > 0)` pada `ruteOtomatisGreedy()`.
-
-### Tanya-Jawab Singkat saat Presentasi:
-- **Kenapa jarak tidak sama persis dengan Google Maps jalan raya?** Aplikasi menghitung jarak garis lurus permukaan bumi via *Haversine* agar tetap sederhana, ringan, dan bebas dari batas kuota API *routing* berbayar, serta dapat memakai sembarang titik klik di peta.
-- **Bagaimana jika ada lokasi kembar atau urutan tujuan ingin diubah manual?** Pengguna bisa memakai tombol panah naik/turun pada `#daftarTujuan` atau menghapus titik satuan, lalu melihat perubahan jaraknya di mode **Sesuai Urutan**.
-- **Apa kelebihan dan kekurangan Greedy di sini?** Kelebihannya waktu komputasi sangat cepat (`O(n^2)`) dan langsung memilih tujuan terdekat di setiap langkah; kekurangannya pada jumlah titik sangat banyak hasilnya tidak selalu optimal global seperti pencarian semua kombinasi (*exact TSP*).
+### Alur Demo Singkat:
+1. **Tab Simulasi Navigasi**: Tunjukkan perbandingan default **Sesuai Urutan (`45.4 km`)** vs **Otomatis Greedy (`36.5 km`, hemat `8.9 km`)**, lihat jalur `Lewat: ...` di sidebar, nyalakan **Simulasi** untuk menggerakkan kurir di atas peta 3D, serta uji pencarian lokasi `#inputCari`.
+2. **Tab Graph**: Jelaskan representasi **12 simpul & 22 ruas jalan** kota Surabaya, klik salah satu simpul seperti `Stasiun Gubeng` untuk membedah *Adjacency List*-nya di panel kiri.
+3. **Tab Tree**: Bandingkan **Shortest-Path Tree (`49.7 km`)** vs **Minimum Spanning Tree (`42.8 km`)** dari akar `Tunjungan Plaza` dan lihat susunan hierarki levelnya.
+4. **Tab Dijkstra**: Jalankan animasi **Putar** / **Langkah** untuk menunjukkan cara algoritma Dijkstra mengunci simpul minimum dan memperbarui tabel `dist[]` serta `parent[]` hingga menemukan jalur `Tunjungan Plaza -> Kebun Binatang (KBS) -> Royal Plaza -> Bandara Juanda` (`16.8 km`).

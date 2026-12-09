@@ -10,7 +10,7 @@
       if (tema === "light" || tema === "dark") document.querySelector('meta[name="color-scheme"]').content = tema;
     } catch {}
   </script>
-  <title>SuroboyoRoute — Navigasi Multi-Tujuan 3D</title>
+  <title>SuroboyoRoute — Navigasi Multi-Tujuan, Graph, Tree & Dijkstra</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -52,8 +52,25 @@
       <symbol id="icon-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
         <polygon points="6 3 20 12 6 21 6 3" />
       </symbol>
+      <symbol id="icon-pause" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="6" y="4" width="4" height="16" /><rect x="14" y="4" width="4" height="16" />
+      </symbol>
+      <symbol id="icon-step" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="5 4 15 12 5 20 5 4" /><line x1="19" y1="5" x2="19" y2="19" />
+      </symbol>
       <symbol id="icon-rotate-ccw" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
         <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" />
+      </symbol>
+      <symbol id="icon-graph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" />
+        <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" /><line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
+      </symbol>
+      <symbol id="icon-tree" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="5" r="2.5" /><circle cx="6" cy="18" r="2.5" /><circle cx="18" cy="18" r="2.5" />
+        <path d="M12 7.5v4.5M12 12l-6 3.5M12 12l6 3.5" />
+      </symbol>
+      <symbol id="icon-dijkstra" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 19h16M4 15l4-5 4 3 4-6 4 4" /><circle cx="8" cy="10" r="1.5" /><circle cx="16" cy="7" r="1.5" />
       </symbol>
     </defs>
   </svg>
@@ -65,9 +82,29 @@
           <span class="brand-icon" aria-hidden="true"><svg width="20" height="20"><use href="#icon-route"></use></svg></span>
           <div>
             <strong>SuroboyoRoute</strong>
-            <small>Navigasi Multi-Tujuan 3D (Sesuai Urutan vs Greedy)</small>
+            <small>Navigasi Multi-Tujuan, Graf Jalan Surabaya, Tree &amp; Dijkstra</small>
           </div>
         </div>
+
+        <div class="tab-bar" role="tablist" focusgroup="tablist nomemory" aria-label="Menu Modul Aplikasi">
+          <button type="button" role="tab" class="tab-btn" id="tab-navigasi" aria-selected="true" focusgroupstart>
+            <svg width="15" height="15" aria-hidden="true"><use href="#icon-route"></use></svg>
+            <span>Simulasi navigasi</span>
+          </button>
+          <button type="button" role="tab" class="tab-btn" id="tab-graph" aria-selected="false">
+            <svg width="15" height="15" aria-hidden="true"><use href="#icon-graph"></use></svg>
+            <span>Graph</span>
+          </button>
+          <button type="button" role="tab" class="tab-btn" id="tab-tree" aria-selected="false">
+            <svg width="15" height="15" aria-hidden="true"><use href="#icon-tree"></use></svg>
+            <span>Tree</span>
+          </button>
+          <button type="button" role="tab" class="tab-btn" id="tab-dijkstra" aria-selected="false">
+            <svg width="15" height="15" aria-hidden="true"><use href="#icon-dijkstra"></use></svg>
+            <span>Dijkstra</span>
+          </button>
+        </div>
+
         <button type="button" class="btn-icon" id="btnTheme" aria-label="Ganti mode terang atau gelap">
           <svg class="theme-icon-light" width="17" height="17" aria-hidden="true"><use href="#icon-moon"></use></svg>
           <svg class="theme-icon-dark" width="17" height="17" aria-hidden="true"><use href="#icon-sun"></use></svg>
@@ -75,95 +112,223 @@
       </div>
     </header>
 
-    <main class="workspace">
-      <!-- PANEL KIRI: Pencarian, Daftar Titik, Pilihan Mode & Hasil Rute -->
-      <aside class="sidebar">
-        <section class="card">
-          <search aria-label="Cari lokasi Surabaya">
-            <div class="field">
-              <label for="inputCari">Cari Lokasi (Ketik nama tempat di Surabaya)</label>
-              <div class="search-wrap">
-                <input type="search" id="inputCari" placeholder="Contoh: Pakuwon Mall, Unair, Stasiun Gubeng..." autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" aria-expanded="false" aria-controls="hasilCari" />
-                <ul id="hasilCari" class="suggest-list" role="list" hidden></ul>
+    <!-- TAB 1: SIMULASI NAVIGASI MULTI-TUJUAN -->
+    <div id="panel-navigasi" role="tabpanel" aria-labelledby="tab-navigasi" tabindex="0">
+      <main class="workspace">
+        <aside class="sidebar">
+          <section class="card">
+            <search aria-label="Cari lokasi Surabaya">
+              <div class="field">
+                <label for="inputCari">Cari Lokasi (Ketik nama tempat di Surabaya)</label>
+                <div class="search-wrap">
+                  <input type="search" id="inputCari" placeholder="Contoh: Pakuwon Mall, Unair, Stasiun Gubeng..." autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" aria-expanded="false" aria-controls="hasilCari" />
+                  <ul id="hasilCari" class="suggest-list" role="list" hidden></ul>
+                </div>
+              </div>
+            </search>
+
+            <div class="origin-box">
+              <div>
+                <span class="mini-label"><i class="dot dot-origin" aria-hidden="true"></i> Titik Awal (A)</span>
+                <strong id="labelAwal">Tunjungan Plaza</strong>
+              </div>
+              <button type="button" class="btn btn-sm" id="btnPilihAwal">
+                <svg width="14" height="14" aria-hidden="true"><use href="#icon-map-pin"></use></svg>
+                Ganti Awal
+              </button>
+            </div>
+
+            <div class="stop-header">
+              <span class="mini-label"><i class="dot dot-dest" aria-hidden="true"></i> Daftar Tujuan (<b id="jumlahTujuan">3</b>)</span>
+              <div class="row-actions">
+                <button type="button" class="btn-link" id="btnReset">Reset</button>
+                <button type="button" class="btn-link danger" id="btnHapusSemua">Hapus</button>
               </div>
             </div>
-          </search>
+            <ul class="stop-list" id="daftarTujuan" aria-label="Daftar titik tujuan"></ul>
 
-          <!-- Titik Awal (A) -->
-          <div class="origin-box">
-            <div>
-              <span class="mini-label"><i class="dot dot-origin" aria-hidden="true"></i> Titik Awal (A)</span>
-              <strong id="labelAwal">Tunjungan Plaza</strong>
+            <div class="mode-block">
+              <span class="mini-label">Cara Menjalankan Rute (Via Graf + Dijkstra)</span>
+              <div class="segmented" role="group" aria-label="Cara menjalankan rute">
+                <button type="button" class="seg-btn active" data-mode="urutan" aria-pressed="true">1. Sesuai Urutan</button>
+                <button type="button" class="seg-btn" data-mode="greedy" aria-pressed="false">2. Otomatis (Greedy)</button>
+              </div>
+              <p class="mode-desc" id="penjelasanMode"></p>
             </div>
-            <button type="button" class="btn btn-sm" id="btnSetAwal" aria-pressed="false">
-              <svg width="13" height="13" aria-hidden="true"><use href="#icon-map-pin"></use></svg>
-              <span>Ganti Awal di Peta</span>
-            </button>
+          </section>
+
+          <section class="card" id="hasilRute" aria-live="polite"></section>
+        </aside>
+
+        <section class="card map-card" aria-label="Peta Navigasi Surabaya">
+          <div class="map-head">
+            <div>
+              <h2>Peta Multi-Tujuan Surabaya</h2>
+              <p class="map-sub">Klik pin lokasi atau area peta untuk menambahkan titik baru ke graf jalan.</p>
+            </div>
+            <div class="map-tools">
+              <button type="button" class="btn btn-sm active" id="btn3D" aria-pressed="true">
+                <svg width="14" height="14" aria-hidden="true"><use href="#icon-cube"></use></svg>
+                Visual 3D
+              </button>
+              <button type="button" class="btn btn-sm" id="btnOrbit" aria-pressed="false">
+                <svg width="14" height="14" aria-hidden="true"><use href="#icon-compass"></use></svg>
+                Putar 360°
+              </button>
+            </div>
           </div>
 
-          <!-- Daftar Tujuan (1, 2, 3...) -->
-          <div class="dest-head">
-            <span class="mini-label"><i class="dot dot-dest" aria-hidden="true"></i> Daftar Tujuan (<span id="jumlahTujuan">0</span>)</span>
-            <button type="button" class="btn-link" id="btnReset">Reset Semua</button>
-          </div>
-          <ol id="daftarTujuan" class="stop-list" role="list" aria-label="Daftar titik tujuan"></ol>
+          <div id="peta" class="map-canvas"></div>
 
-          <!-- Pilihan 2 Cara Wajib -->
-          <span class="mini-label" id="labelMode" style="margin-top: 12px;">Cara Menjalankan Rute</span>
-          <div class="segmented" role="radiogroup" aria-labelledby="labelMode">
-            <button type="button" class="seg-btn" role="radio" aria-checked="false" data-mode="urutan">1. Sesuai Urutan</button>
-            <button type="button" class="seg-btn active" role="radio" aria-checked="true" data-mode="greedy">2. Otomatis (Greedy)</button>
+          <div class="sim-bar" id="simBar">
+            <div class="sim-controls">
+              <button type="button" class="btn btn-sm btn-primary" id="btnSimPlay">
+                <svg width="14" height="14" aria-hidden="true"><use href="#icon-play"></use></svg>
+                <span>Simulasi</span>
+              </button>
+              <button type="button" class="btn btn-sm" id="btnSimUlang" aria-label="Ulangi simulasi dari awal">
+                <svg width="14" height="14" aria-hidden="true"><use href="#icon-rotate-ccw"></use></svg>
+                Ulang
+              </button>
+            </div>
+            <div class="sim-track">
+              <div class="sim-meta">
+                <strong id="simStatus">Siap jalan dari Tunjungan Plaza</strong>
+                <span class="mono" id="simJarak">0.0 / 0.0 km</span>
+              </div>
+              <input type="range" id="simSlider" class="sim-slider" min="0" max="1000" value="0" aria-label="Geser posisi perjalanan kurir" />
+            </div>
           </div>
+
+          <p class="map-hint" id="infoPeta">Mode: Klik peta untuk menambah titik tujuan.</p>
         </section>
+      </main>
+    </div>
 
-        <!-- Hasil Perhitungan Rute (Jarak Total, Urutan Kunjungan & Jarak Tiap Ruas) -->
-        <section class="card" id="hasilRute" aria-live="polite"></section>
-      </aside>
-
-      <!-- PANEL KANAN: Peta 2D & Visual 3D -->
-      <section class="card map-card" aria-label="Peta Navigasi Surabaya">
-        <div class="map-toolbar">
-          <h2>Peta Rute Multi-Tujuan</h2>
-          <div class="toolbar-group" role="toolbar" aria-label="Kontrol Peta 3D">
-            <button type="button" class="tb-btn" id="btn3d" aria-pressed="true">
-              <svg width="13" height="13" aria-hidden="true"><use href="#icon-cube"></use></svg>
-              <span>Mode 3D</span>
-            </button>
-            <button type="button" class="tb-btn" id="btn2d" aria-pressed="false">Mode 2D</button>
-            <button type="button" class="tb-btn" id="btnOrbit" aria-pressed="false">
-              <svg width="13" height="13" aria-hidden="true"><use href="#icon-compass"></use></svg>
-              <span>Putar 360°</span>
-            </button>
-            <button type="button" class="tb-btn" id="btnResetCam">Reset Kamera</button>
+    <!-- TAB 2: GRAPH JALAN SURABAYA -->
+    <div id="panel-graph" role="tabpanel" aria-labelledby="tab-graph" tabindex="0" hidden>
+      <section class="viz-workspace">
+        <aside class="card viz-sidebar">
+          <div class="viz-head">
+            <h2>Struktur Data Graph</h2>
+            <p class="viz-desc">Graf berbobot tak berarah (<em>Undirected Weighted Graph</em>) merepresentasikan simpul lokasi Surabaya dan ruas jalannya dalam satuan km.</p>
           </div>
-        </div>
-
-        <div id="peta" class="map-canvas" aria-label="Peta interaktif untuk memilih titik awal dan tujuan"></div>
-
-        <!-- Kontrol Simulasi Perjalanan Langsung di Peta -->
-        <div class="sim-bar" id="simBar">
-          <div class="sim-controls">
-            <button type="button" class="btn btn-primary" id="btnSimPlay">
-              <svg width="13" height="13" aria-hidden="true"><use href="#icon-play"></use></svg>
-              <span id="labelSimPlay">Putar Simulasi</span>
-            </button>
-            <button type="button" class="btn" id="btnSimReset">
-              <svg width="13" height="13" aria-hidden="true"><use href="#icon-rotate-ccw"></use></svg>
-              <span>Ulang</span>
-            </button>
-            <input type="range" id="simSlider" min="0" max="1000" value="0" class="sim-slider" aria-label="Progres simulasi perjalanan" />
-            <span class="sim-persen" id="simPersen">0%</span>
-            <select id="simSpeed" aria-label="Kecepatan simulasi" class="sim-speed">
-              <option value="1" selected>1x</option>
-              <option value="2">2x</option>
-            </select>
+          <div class="stat-grid" id="graphStats"></div>
+          <div>
+            <span class="mini-label">Simpul Dipilih &amp; Adjacency List</span>
+            <p class="viz-tip" id="graphSelectedInfo">Klik simpul pada diagram untuk melihat tetangga dan bobot ruasnya.</p>
+            <ul class="adj-list" id="graphAdjList"></ul>
           </div>
-          <p class="sim-status" id="statusSimulasi" aria-live="polite">Tekan Putar Simulasi untuk melihat pergerakan kendaraan sepanjang rute.</p>
-        </div>
-
-        <p class="map-hint" id="infoPeta">Klik peta untuk menambah tujuan (klik pertama setelah Reset menjadi Titik Awal A) • Klik kanan + geser untuk memutar sudut 3D</p>
+        </aside>
+        <section class="card viz-canvas-card" aria-label="Visualisasi Graf Surabaya">
+          <div class="viz-bar">
+            <h2>Diagram Graf Kota Surabaya</h2>
+            <span class="legend-row">
+              <span><i class="dot dot-origin"></i> Awal Rute</span>
+              <span><i class="dot dot-dest"></i> Tujuan Aktif</span>
+              <span><i class="dot dot-olive"></i> Jalur Terpilih</span>
+            </span>
+          </div>
+          <svg id="svgGraph" class="viz-svg" viewBox="0 0 760 500" role="img" aria-label="Diagram graf jalan Surabaya"></svg>
+        </section>
       </section>
-    </main>
+    </div>
+
+    <!-- TAB 3: TREE (SPT & MST) -->
+    <div id="panel-tree" role="tabpanel" aria-labelledby="tab-tree" tabindex="0" hidden>
+      <section class="viz-workspace">
+        <aside class="card viz-sidebar">
+          <div class="viz-head">
+            <h2>Struktur Pohon (Tree)</h2>
+            <p class="viz-desc">Pohon rentang tanpa siklus (<em>N simpul, N-1 sisi</em>) yang diturunkan dari graf jalan Surabaya.</p>
+          </div>
+          <div class="field">
+            <label for="selectTreeRoot">Titik Akar (Root)</label>
+            <select id="selectTreeRoot" class="select-input"></select>
+          </div>
+          <div class="mode-block">
+            <span class="mini-label">Jenis Tree</span>
+            <div class="segmented" role="group" aria-label="Jenis struktur pohon">
+              <button type="button" class="seg-btn active" data-tree-type="SPT" aria-pressed="true">Shortest-Path Tree</button>
+              <button type="button" class="seg-btn" data-tree-type="MST" aria-pressed="false">Minimum Spanning Tree</button>
+            </div>
+            <p class="mode-desc" id="treeDesc"></p>
+          </div>
+          <div class="stat-grid" id="treeStats"></div>
+          <div>
+            <span class="mini-label">Cabang Tree (Parent -&gt; Child)</span>
+            <ul class="adj-list" id="treeEdgeList"></ul>
+          </div>
+        </aside>
+        <section class="card viz-canvas-card" aria-label="Visualisasi Tree Surabaya">
+          <div class="viz-bar">
+            <h2 id="treeCanvasTitle">Hierarki Shortest-Path Tree</h2>
+            <span class="legend-row">
+              <span><i class="dot dot-origin"></i> Root (Level 0)</span>
+              <span><i class="dot dot-olive"></i> Sisi Tree</span>
+            </span>
+          </div>
+          <svg id="svgTree" class="viz-svg" viewBox="0 0 760 500" role="img" aria-label="Diagram hierarki pohon rute Surabaya"></svg>
+        </section>
+      </section>
+    </div>
+
+    <!-- TAB 4: SIMULASI ALGORITMA DIJKSTRA -->
+    <div id="panel-dijkstra" role="tabpanel" aria-labelledby="tab-dijkstra" tabindex="0" hidden>
+      <section class="viz-workspace">
+        <aside class="card viz-sidebar">
+          <div class="viz-head">
+            <h2>Simulasi Algoritma Dijkstra</h2>
+            <p class="viz-desc">Amati proses pemilihan simpul terdekat dan relaksasi bobot sisi langkah demi langkah.</p>
+          </div>
+          <div class="dijk-selects">
+            <div class="field">
+              <label for="selectDijkAsal">Titik Asal</label>
+              <select id="selectDijkAsal" class="select-input"></select>
+            </div>
+            <div class="field">
+              <label for="selectDijkTujuan">Titik Tujuan</label>
+              <select id="selectDijkTujuan" class="select-input"></select>
+            </div>
+          </div>
+          <div class="dijk-controls">
+            <button type="button" class="btn btn-sm btn-primary" id="btnDijkPlay">
+              <svg width="14" height="14" aria-hidden="true"><use href="#icon-play"></use></svg>
+              <span>Putar</span>
+            </button>
+            <button type="button" class="btn btn-sm" id="btnDijkStep">
+              <svg width="14" height="14" aria-hidden="true"><use href="#icon-step"></use></svg>
+              Langkah
+            </button>
+            <button type="button" class="btn btn-sm" id="btnDijkReset">
+              <svg width="14" height="14" aria-hidden="true"><use href="#icon-rotate-ccw"></use></svg>
+              Ulang
+            </button>
+          </div>
+          <div class="dijk-log" id="dijkLog" aria-live="polite"></div>
+          <div class="dijk-table-wrap">
+            <span class="mini-label">Tabel Jarak Minimum (dist[] &amp; parent[])</span>
+            <table class="dijk-table">
+              <thead>
+                <tr><th>Simpul</th><th>dist</th><th>parent</th><th>Status</th></tr>
+              </thead>
+              <tbody id="dijkTableBody"></tbody>
+            </table>
+          </div>
+        </aside>
+        <section class="card viz-canvas-card" aria-label="Visualisasi Langkah Dijkstra">
+          <div class="viz-bar">
+            <h2 id="dijkCanvasTitle">Langkah Algoritma Dijkstra</h2>
+            <span class="legend-row">
+              <span><i class="dot dot-origin"></i> Terkunci (Visited)</span>
+              <span><i class="dot dot-active"></i> Sedang Dicek</span>
+              <span><i class="dot dot-dest"></i> Jalur Akhir</span>
+            </span>
+          </div>
+          <svg id="svgDijkstra" class="viz-svg" viewBox="0 0 760 500" role="img" aria-label="Diagram langkah algoritma Dijkstra"></svg>
+        </section>
+      </section>
+    </div>
   </div>
 
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" crossorigin=""></script>
